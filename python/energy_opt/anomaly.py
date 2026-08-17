@@ -1,0 +1,120 @@
+from __future__ import annotations
+
+from typing import Any
+
+import joblib
+import numpy as np
+import pandas as pd
+
+from energy_opt.config import ANOMALY_BASELINE_PATH, ANOMALY_ZSCORE, AS_OF, MODEL_DIR, ZONE_FILES
+from energy_opt.features import load_featured, load_zone_frame
+
+_ZONE_CACHE: dict[str, pd.DataFrame] = {}
+
+
+def _zone_index(zone_id: str) -> pd.DataFrame:
+    if zone_id not in _ZONE_CACHE:
+        _ZONE_CACHE[zone_id] = load_zone_frame(zone_id).set_index("datetime")
+    return _ZONE_CACHE[zone_id]
+
+
+def _day_type_series(df: pd.DataFrame) -> pd.Series:
+    if "day_type" in df.columns:
+        return df["day_type"].astype(str)
+    weekend = df["datetime"].dt.dayofweek >= 5
+    holiday = df["is_holiday"] == 1 if "is_holiday" in df.columns else False
+    out = pd.Series("weekday", index=df.index)
+    out = out.mask(weekend, "weekend")
+    out = out.mask(holiday, "holiday")
+    return out
+
+
+def fit_anomaly_baselines(df: pd.DataFrame | None = None) -> pd.DataFrame:
+    """Mean/std of MW by hour-of-day and day-type. Persist for fast scoring."""
+    frame = df if df is not None else load_featured()
+    work = frame.dropna(subset=["mw"]).copy()
+    work["hour"] = work["datetime"].dt.hour if "hour" not in work.columns else work["hour"]
+    work["day_type"] = _day_type_series(work)
+    grouped = (
+        work.groupby(["hour", "day_type"], as_index=False)["mw"]
+        .agg(typical_mw="mean", std_mw="std", n="count")
+        .fillna({"std_mw": 0.0})
+    )
+    MODEL_DIR.mkdir(parents=True, exist_ok=True)
+    joblib.dump(grouped, ANOMALY_BASELINE_PATH)
+    return grouped
+
+
+def load_baselines() -> pd.DataFrame:
+    if not ANOMALY_BASELINE_PATH.exists():
+        return fit_anomaly_baselines()
+    return joblib.load(ANOMALY_BASELINE_PATH)
+
+
+def detect_anomaly(
+    df: pd.DataFrame | None = None,
+    as_of: str | None = None,
+    window_hours: int = 48,
+    z_thresh: float = ANOMALY_ZSCORE,
+) -> dict[str, Any]:
+    """Flag hours whose load is ~2.75+ std from the hour/day-type baseline."""
+    frame = df if df is not None else load_featured()
+    now = pd.Timestamp(as_of or AS_OF)
+    start = now - pd.Timedelta(hours=int(window_hours) - 1)
+    window = frame[(frame["datetime"] >= start) & (frame["datetime"] <= now)].copy()
+    if window.empty:
+        return {"as_of": str(now), "flags": [], "count": 0}
+
+    window["hour"] = window["datetime"].dt.hour if "hour" not in window.columns else window["hour"]
+    window["day_type"] = _day_type_series(window)
+    baselines = load_baselines()
+    scored = window.merge(baselines, on=["hour", "day_type"], how="left")
+    std = scored["std_mw"].replace(0, np.nan)
+    scored["zscore"] = (scored["mw"] - scored["typical_mw"]) / std
+    scored["zscore"] = scored["zscore"].replace([np.inf, -np.inf], np.nan).fillna(0.0)
+    flagged = scored[scored["zscore"].abs() >= z_thresh].copy()
+
+    flags: list[dict[str, Any]] = []
+    for _, row in flagged.iterrows():
+        ts = pd.Timestamp(row["datetime"])
+        zone_hits = []
+        week = ts - pd.Timedelta(days=7)
+        for zid, (_, name) in ZONE_FILES.items():
+            if zid == "PJME":
+                continue
+            zdf = _zone_index(zid)
+            if ts not in zdf.index:
+                continue
+            mw = float(zdf.loc[ts, "mw"])
+            typical = float(zdf.loc[week, "mw"]) if week in zdf.index else mw
+            pct = ((mw - typical) / typical * 100) if typical else 0.0
+            zone_hits.append(
+                {
+                    "zone": name,
+                    "mw": round(mw),
+                    "vs_last_week_pct": round(pct, 1),
+                }
+            )
+        zone_hits.sort(key=lambda z: -abs(z["vs_last_week_pct"]))
+        flags.append(
+            {
+                "timestamp": ts.strftime("%Y-%m-%d %H:%M:%S"),
+                "mw": round(float(row["mw"])),
+                "typical_mw": round(float(row["typical_mw"])),
+                "zscore": round(float(row["zscore"]), 2),
+                "day_type": str(row["day_type"]),
+                "hour": int(row["hour"]),
+                "direction": "high" if row["zscore"] > 0 else "low",
+                "suspect_zones": zone_hits[:3],
+            }
+        )
+
+    latest = flags[-1] if flags else None
+    return {
+        "as_of": now.strftime("%Y-%m-%d %H:%M:%S"),
+        "window_hours": window_hours,
+        "z_thresh": z_thresh,
+        "count": len(flags),
+        "latest": latest,
+        "flags": flags,
+    }

@@ -1,0 +1,520 @@
+{
+  "source": "PJM Hourly Energy Consumption + Open-Meteo (Philadelphia)",
+  "dataDir": "/Users/niharikasingh/Documents/Hackathon/archive",
+  "files": [
+    "AEP_hourly.csv",
+    "COMED_hourly.csv",
+    "DAYTON_hourly.csv",
+    "DEOK_hourly.csv",
+    "DOM_hourly.csv",
+    "DUQ_hourly.csv",
+    "EKPC_hourly.csv",
+    "FE_hourly.csv",
+    "PJME_hourly.csv",
+    "PJMW_hourly.csv",
+    "NI_hourly.csv",
+    "pjm_hourly_est.csv",
+    "PJM_Load_hourly.csv"
+  ],
+  "notes": {
+    "NI": "Series ends 2010-01-02 \u2014 excluded from the 2018 replay window.",
+    "PJM_Load": "Series ends 2001-01-02 \u2014 excluded from the 2018 replay window.",
+    "weather": "Hourly temperature_2m from Open-Meteo archive at Philadelphia (PJME).",
+    "features": "hour, day_of_week, is_holiday, lag_1, lag_24, lag_168, temperature_c"
+  },
+  "asOf": "2018-01-01 14:00:00",
+  "systemId": "PJME",
+  "campus": "PJM East (PJME)",
+  "unit": "MW",
+  "dayType": "holiday",
+  "zonesMonitored": 10,
+  "now": "14:00",
+  "peakWindowStart": "17:00",
+  "peakWindowEnd": "21:00",
+  "priorPeriodUsage": 39888,
+  "lastWeekSameHour": 30217,
+  "priorOffPeakShare": 0.7702,
+  "tariffThreshold": 40476,
+  "forecastBiasVsLastWeek": 1.3964,
+  "forecast": [
+    {
+      "time": "01:00",
+      "timestamp": "2018-01-01 01:00:00",
+      "actual": 38925,
+      "predicted": 26710,
+      "temperatureC": -12.4,
+      "features": {
+        "hour": 1,
+        "day_of_week": 0,
+        "is_holiday": true,
+        "lag_1": 39928,
+        "lag_24": 35242,
+        "lag_168": 26710
+      }
+    },
+    {
+      "time": "02:00",
+      "timestamp": "2018-01-01 02:00:00",
+      "actual": 38298,
+      "predicted": 25666,
+      "temperatureC": -12.7,
+      "features": {
+        "hour": 2,
+        "day_of_week": 0,
+        "is_holiday": true,
+        "lag_1": 38925,
+        "lag_24": 34410,
+        "lag_168": 25666
+      }
+    },
+    {
+      "time": "03:00",
+      "timestamp": "2018-01-01 03:00:00",
+      "actual": 37808,
+      "predicted": 25085,
+      "temperatureC": -13.0,
+      "features": {
+        "hour": 3,
+        "day_of_week": 0,
+        "is_holiday": true,
+        "lag_1": 38298,
+        "lag_24": 34150,
+        "lag_168": 25085
+      }
+    },
+    {
+      "time": "04:00",
+      "timestamp": "2018-01-01 04:00:00",
+      "actual": 37742,
+      "predicted": 24923,
+      "temperatureC": -13.2,
+      "features": {
+        "hour": 4,
+        "day_of_week": 0,
+        "is_holiday": true,
+        "lag_1": 37808,
+        "lag_24": 34220,
+        "lag_168": 24923
+      }
+    },
+    {
+      "time": "05:00",
+      "timestamp": "2018-01-01 05:00:00",
+      "actual": 38049,
+      "predicted": 25259,
+      "temperatureC": -13.4,
+      "features": {
+        "hour": 5,
+        "day_of_week": 0,
+        "is_holiday": true,
+        "lag_1": 37742,
+        "lag_24": 34627,
+        "lag_168": 25259
+      }
+    },
+    {
+      "time": "06:00",
+      "timestamp": "2018-01-01 06:00:00",
+      "actual": 38821,
+      "predicted": 26232,
+      "temperatureC": -13.6,
+      "features": {
+        "hour": 6,
+        "day_of_week": 0,
+        "is_holiday": true,
+        "lag_1": 38049,
+        "lag_24": 35438,
+        "lag_168": 26232
+      }
+    },
+    {
+      "time": "07:00",
+      "timestamp": "2018-01-01 07:00:00",
+      "actual": 39762,
+      "predicted": 27605,
+      "temperatureC": -13.7,
+      "features": {
+        "hour": 7,
+        "day_of_week": 0,
+        "is_holiday": true,
+        "lag_1": 38821,
+        "lag_24": 36615,
+        "lag_168": 27605
+      }
+    },
+    {
+      "time": "08:00",
+      "timestamp": "2018-01-01 08:00:00",
+      "actual": 40154,
+      "predicted": 28948,
+      "temperatureC": -14.0,
+      "features": {
+        "hour": 8,
+        "day_of_week": 0,
+        "is_holiday": true,
+        "lag_1": 39762,
+        "lag_24": 37612,
+        "lag_168": 28948
+      }
+    },
+    {
+      "time": "09:00",
+      "timestamp": "2018-01-01 09:00:00",
+      "actual": 40309,
+      "predicted": 30051,
+      "temperatureC": -13.4,
+      "features": {
+        "hour": 9,
+        "day_of_week": 0,
+        "is_holiday": true,
+        "lag_1": 40154,
+        "lag_24": 38435,
+        "lag_168": 30051
+      }
+    },
+    {
+      "time": "10:00",
+      "timestamp": "2018-01-01 10:00:00",
+      "actual": 39884,
+      "predicted": 30606,
+      "temperatureC": -11.7,
+      "features": {
+        "hour": 10,
+        "day_of_week": 0,
+        "is_holiday": true,
+        "lag_1": 40309,
+        "lag_24": 38803,
+        "lag_168": 30606
+      }
+    },
+    {
+      "time": "11:00",
+      "timestamp": "2018-01-01 11:00:00",
+      "actual": 39544,
+      "predicted": 30794,
+      "temperatureC": -10.2,
+      "features": {
+        "hour": 11,
+        "day_of_week": 0,
+        "is_holiday": true,
+        "lag_1": 39884,
+        "lag_24": 39375,
+        "lag_168": 30794
+      }
+    },
+    {
+      "time": "12:00",
+      "timestamp": "2018-01-01 12:00:00",
+      "actual": 39270,
+      "predicted": 30775,
+      "temperatureC": -8.8,
+      "features": {
+        "hour": 12,
+        "day_of_week": 0,
+        "is_holiday": true,
+        "lag_1": 39544,
+        "lag_24": 39565,
+        "lag_168": 30775
+      }
+    },
+    {
+      "time": "13:00",
+      "timestamp": "2018-01-01 13:00:00",
+      "actual": 38987,
+      "predicted": 30487,
+      "temperatureC": -7.5,
+      "features": {
+        "hour": 13,
+        "day_of_week": 0,
+        "is_holiday": true,
+        "lag_1": 39270,
+        "lag_24": 39664,
+        "lag_168": 30487
+      }
+    },
+    {
+      "time": "14:00",
+      "timestamp": "2018-01-01 14:00:00",
+      "actual": 38726,
+      "predicted": 30217,
+      "temperatureC": -6.7,
+      "features": {
+        "hour": 14,
+        "day_of_week": 0,
+        "is_holiday": true,
+        "lag_1": 38987,
+        "lag_24": 39888,
+        "lag_168": 30217
+      }
+    },
+    {
+      "time": "15:00",
+      "timestamp": "2018-01-01 15:00:00",
+      "actual": null,
+      "predicted": 42217,
+      "temperatureC": -6.1,
+      "features": {
+        "hour": 15,
+        "day_of_week": 0,
+        "is_holiday": true,
+        "lag_1": 38726,
+        "lag_24": 40210,
+        "lag_168": 30232
+      }
+    },
+    {
+      "time": "16:00",
+      "timestamp": "2018-01-01 16:00:00",
+      "actual": null,
+      "predicted": 42818,
+      "temperatureC": -6.1,
+      "features": {
+        "hour": 16,
+        "day_of_week": 0,
+        "is_holiday": true,
+        "lag_1": 38737,
+        "lag_24": 40604,
+        "lag_168": 30663
+      }
+    },
+    {
+      "time": "17:00",
+      "timestamp": "2018-01-01 17:00:00",
+      "actual": null,
+      "predicted": 44961,
+      "temperatureC": -6.4,
+      "features": {
+        "hour": 17,
+        "day_of_week": 0,
+        "is_holiday": true,
+        "lag_1": 39337,
+        "lag_24": 42013,
+        "lag_168": 32197
+      }
+    },
+    {
+      "time": "18:00",
+      "timestamp": "2018-01-01 18:00:00",
+      "actual": null,
+      "predicted": 47778,
+      "temperatureC": -7.1,
+      "features": {
+        "hour": 18,
+        "day_of_week": 0,
+        "is_holiday": true,
+        "lag_1": 41213,
+        "lag_24": 44605,
+        "lag_168": 34215
+      }
+    },
+    {
+      "time": "19:00",
+      "timestamp": "2018-01-01 19:00:00",
+      "actual": null,
+      "predicted": 48068,
+      "temperatureC": -7.7,
+      "features": {
+        "hour": 19,
+        "day_of_week": 0,
+        "is_holiday": true,
+        "lag_1": 44147,
+        "lag_24": 44650,
+        "lag_168": 34422
+      }
+    },
+    {
+      "time": "20:00",
+      "timestamp": "2018-01-01 20:00:00",
+      "actual": null,
+      "predicted": 48044,
+      "temperatureC": -9.9,
+      "features": {
+        "hour": 20,
+        "day_of_week": 0,
+        "is_holiday": true,
+        "lag_1": 44343,
+        "lag_24": 43948,
+        "lag_168": 34405
+      }
+    },
+    {
+      "time": "21:00",
+      "timestamp": "2018-01-01 21:00:00",
+      "actual": null,
+      "predicted": 47904,
+      "temperatureC": -9.3,
+      "features": {
+        "hour": 21,
+        "day_of_week": 0,
+        "is_holiday": true,
+        "lag_1": 44284,
+        "lag_24": 43092,
+        "lag_168": 34305
+      }
+    },
+    {
+      "time": "22:00",
+      "timestamp": "2018-01-01 22:00:00",
+      "actual": null,
+      "predicted": 46992,
+      "temperatureC": -9.2,
+      "features": {
+        "hour": 22,
+        "day_of_week": 0,
+        "is_holiday": true,
+        "lag_1": 43751,
+        "lag_24": 42090,
+        "lag_168": 33652
+      }
+    },
+    {
+      "time": "23:00",
+      "timestamp": "2018-01-01 23:00:00",
+      "actual": null,
+      "predicted": 45459,
+      "temperatureC": -9.3,
+      "features": {
+        "hour": 23,
+        "day_of_week": 0,
+        "is_holiday": true,
+        "lag_1": 42402,
+        "lag_24": 40972,
+        "lag_168": 32554
+      }
+    },
+    {
+      "time": "00:00",
+      "timestamp": "2018-01-02 00:00:00",
+      "actual": null,
+      "predicted": 43669,
+      "temperatureC": -9.5,
+      "features": {
+        "hour": 0,
+        "day_of_week": 1,
+        "is_holiday": false,
+        "lag_1": 40164,
+        "lag_24": 39928,
+        "lag_168": 31272
+      }
+    }
+  ],
+  "anomalies": [
+    {
+      "id": "dom",
+      "time": "2018-01-01, 14:00",
+      "zone": "Dominion",
+      "severity": "High",
+      "detail": "Hourly load 15,700 MW vs 11,706 MW the same hour last week (+34.1%).",
+      "delta": "+34.1%",
+      "mw": 15700,
+      "predictedMw": 11706
+    },
+    {
+      "id": "ekpc",
+      "time": "2018-01-01, 14:00",
+      "zone": "East Kentucky Power",
+      "severity": "High",
+      "detail": "Hourly load 2,424 MW vs 1,822 MW the same hour last week (+33.0%).",
+      "delta": "+33.0%",
+      "mw": 2424,
+      "predictedMw": 1822
+    },
+    {
+      "id": "pjme",
+      "time": "2018-01-01, 14:00",
+      "zone": "PJM East",
+      "severity": "High",
+      "detail": "Hourly load 38,726 MW vs 30,217 MW the same hour last week (+28.2%).",
+      "delta": "+28.2%",
+      "mw": 38726,
+      "predictedMw": 30217
+    },
+    {
+      "id": "aep",
+      "time": "2018-01-01, 14:00",
+      "zone": "American Electric Power",
+      "severity": "High",
+      "detail": "Hourly load 18,737 MW vs 14,833 MW the same hour last week (+26.3%).",
+      "delta": "+26.3%",
+      "mw": 18737,
+      "predictedMw": 14833
+    },
+    {
+      "id": "deok",
+      "time": "2018-01-01, 14:00",
+      "zone": "Duke Energy Ohio/Kentucky",
+      "severity": "High",
+      "detail": "Hourly load 3,824 MW vs 3,059 MW the same hour last week (+25.0%).",
+      "delta": "+25.0%",
+      "mw": 3824,
+      "predictedMw": 3059
+    },
+    {
+      "id": "pjmw",
+      "time": "2018-01-01, 14:00",
+      "zone": "PJM West",
+      "severity": "Medium",
+      "detail": "Hourly load 7,508 MW vs 6,047 MW the same hour last week (+24.2%).",
+      "delta": "+24.2%",
+      "mw": 7508,
+      "predictedMw": 6047
+    },
+    {
+      "id": "dayton",
+      "time": "2018-01-01, 14:00",
+      "zone": "Dayton Power & Light",
+      "severity": "Medium",
+      "detail": "Hourly load 2,419 MW vs 1,959 MW the same hour last week (+23.5%).",
+      "delta": "+23.5%",
+      "mw": 2419,
+      "predictedMw": 1959
+    },
+    {
+      "id": "duq",
+      "time": "2018-01-01, 14:00",
+      "zone": "Duquesne Light",
+      "severity": "Medium",
+      "detail": "Hourly load 1,803 MW vs 1,505 MW the same hour last week (+19.8%).",
+      "delta": "+19.8%",
+      "mw": 1803,
+      "predictedMw": 1505
+    },
+    {
+      "id": "fe",
+      "time": "2018-01-01, 14:00",
+      "zone": "FirstEnergy",
+      "severity": "Medium",
+      "detail": "Hourly load 8,568 MW vs 7,247 MW the same hour last week (+18.2%).",
+      "delta": "+18.2%",
+      "mw": 8568,
+      "predictedMw": 7247
+    },
+    {
+      "id": "comed",
+      "time": "2018-01-01, 14:00",
+      "zone": "ComEd",
+      "severity": "Low",
+      "detail": "Hourly load 12,131 MW vs 10,572 MW the same hour last week (+14.7%).",
+      "delta": "+14.7%",
+      "mw": 12131,
+      "predictedMw": 10572
+    }
+  ],
+  "features": {
+    "hour": 14,
+    "day_of_week": 0,
+    "is_weekend": false,
+    "is_holiday": true,
+    "day_type": "holiday",
+    "lag_1": 38987,
+    "lag_24": 39888,
+    "lag_168": 30217,
+    "temperature_c": -6.7
+  },
+  "peakTariffInrPerMwh": 4500.0,
+  "offPeakTariffInrPerMwh": 2500.0,
+  "demandChargeInrPerMwMonth": 850000.0,
+  "billingDays": 30,
+  "gridKgCo2ePerKwh": 0.4,
+  "temperatureC": -6.7
+}
