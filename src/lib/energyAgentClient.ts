@@ -5,6 +5,7 @@ import type { AgentApiResult, AgentSource, ChatMessage, EnergyAnalysis, ToolTrac
 type AgentResponse = {
   text: string;
   source: AgentSource;
+  sourceNote?: string | null;
   toolTrace?: AgentApiResult['toolTrace'];
   actions?: AgentApiResult['actions'];
 };
@@ -26,6 +27,7 @@ export async function runEnergyAgent(params: {
       return {
         text: python.summary,
         source: python.source,
+        sourceNote: python.sourceNote ?? (python.source === 'llm' ? 'Groq tool calls' : null),
         toolTrace: python.toolTrace,
         actions: python.actions
       };
@@ -50,9 +52,13 @@ export async function runEnergyAgent(params: {
       throw new Error(`Agent HTTP ${res.status}`);
     }
 
-    const data = (await res.json()) as { text?: string; source?: AgentSource };
+    const data = (await res.json()) as { text?: string; source?: AgentSource; sourceNote?: string | null };
     if (data.text?.trim()) {
-      return { text: data.text.trim(), source: data.source ?? 'llm' };
+      return {
+        text: data.text.trim(),
+        source: data.source ?? 'llm',
+        sourceNote: data.sourceNote ?? (data.source === 'llm' ? 'Groq tool calls' : null)
+      };
     }
   } catch {
     // Dev server without a key, or preview without the plugin — local models still run.

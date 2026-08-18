@@ -37,6 +37,7 @@ export type AgentRunState = {
   actions: RecommendAction[];
   toolTrace: ToolTraceEvent[];
   source: AgentSource | null;
+  sourceNote: string | null;
 };
 
 export type EnergyContextValue = {
@@ -62,7 +63,8 @@ const emptyAgent: AgentRunState = {
   summary: null,
   actions: [],
   toolTrace: [],
-  source: null
+  source: null,
+  sourceNote: null
 };
 
 export const EnergyContext = createContext<EnergyContextValue | null>(null);
@@ -121,7 +123,8 @@ export function EnergyProvider({ children }: { children: ReactNode }) {
         summary: null,
         actions: live.recommend?.actions ?? [],
         toolTrace: [],
-        source: null
+        source: null,
+        sourceNote: null
       });
 
       try {
@@ -142,7 +145,8 @@ export function EnergyProvider({ children }: { children: ReactNode }) {
           summary: reply.text,
           actions: reply.actions?.length ? reply.actions : live.recommend?.actions ?? [],
           toolTrace: reply.toolTrace ?? [],
-          source: reply.source
+          source: reply.source,
+          sourceNote: reply.sourceNote ?? (reply.source === 'llm' ? 'Groq tool calls' : null)
         };
         setAgentRun({
           status: 'done',
@@ -150,14 +154,16 @@ export function EnergyProvider({ children }: { children: ReactNode }) {
           summary: result.summary,
           actions: result.actions,
           toolTrace: result.toolTrace,
-          source: result.source
+          source: result.source,
+          sourceNote: result.sourceNote ?? null
         });
         return result;
       } catch (err) {
         setAgentRun((prev) => ({
           ...prev,
           status: 'error',
-          summary: err instanceof Error ? err.message : 'Agent failed'
+          summary: err instanceof Error ? err.message : 'Agent failed',
+          sourceNote: prev.sourceNote ?? null
         }));
         throw err;
       }

@@ -125,7 +125,7 @@ export function ChatWidget({ open, onOpenChange }: ChatWidgetProps) {
                     )}
                     {m.role === 'agent' && m.source && m.id !== 'm0' && (
                       <p className="mt-2 text-[10px] font-medium uppercase tracking-wide text-ink-500">
-                        {m.source === 'llm' ? 'Groq tool calls' : 'Local energy models'}
+                        {m.sourceNote ?? (m.source === 'llm' ? 'Groq tool calls' : 'Local energy models')}
                       </p>
                     )}
                   </div>

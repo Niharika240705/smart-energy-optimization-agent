@@ -1,11 +1,13 @@
 from __future__ import annotations
 
 import json
+import time
+import urllib.error
 import urllib.request
 from typing import Any, Callable
 
 from energy_opt.anomaly import detect_anomaly
-from energy_opt.config import groq_credentials
+from energy_opt.config import groq_credentials, groq_model_candidates
 from energy_opt.forecast import forecast
 from energy_opt.recommend import recommend
 
@@ -109,6 +111,23 @@ def _dispatch(name: str, args: dict[str, Any], cache: dict[str, Any]) -> dict[st
     return {"error": f"unknown tool {name}"}
 
 
+def _parse_retry_after(headers: dict[str, Any] | None) -> int:
+    if not headers:
+        return 0
+    value = headers.get("retry-after") or headers.get("Retry-After")
+    if value is None:
+        return 0
+    try:
+        return int(str(value).strip())
+    except ValueError:
+        try:
+            import email.utils
+
+            return max(0, int(email.utils.parsedate_to_datetime(str(value)).timestamp() - time.time()))
+        except Exception:  # noqa: BLE001
+            return 0
+
+
 def _chat(base: str, key: str, model: str, messages: list[dict[str, Any]], tools: list | None) -> dict[str, Any]:
     body: dict[str, Any] = {"model": model, "temperature": 0.2, "max_tokens": 2048, "messages": messages}
     if tools:
@@ -117,11 +136,44 @@ def _chat(base: str, key: str, model: str, messages: list[dict[str, Any]], tools
     req = urllib.request.Request(
         f"{base}/chat/completions",
         data=json.dumps(body).encode("utf-8"),
-        headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
+        headers={
+            "Authorization": f"Bearer {key}",
+            "Content-Type": "application/json",
+            "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko)"
+        },
         method="POST",
     )
     with urllib.request.urlopen(req, timeout=90) as resp:
         return json.loads(resp.read().decode("utf-8"))
+
+
+def _chat_with_retry(
+    base: str,
+    key: str,
+    model: str,
+    messages: list[dict[str, Any]],
+    tools: list | None,
+    attempts: int = 3,
+) -> dict[str, Any]:
+    last_error: Exception | None = None
+    for attempt in range(1, attempts + 1):
+        try:
+            return _chat(base, key, model, messages, tools)
+        except urllib.error.HTTPError as exc:
+            last_error = exc
+            if exc.code == 429:
+                retry_after = _parse_retry_after(getattr(exc, "headers", {}) or {}) or 1
+                if attempt < attempts:
+                    time.sleep(retry_after)
+                    continue
+                raise
+            raise
+        except Exception as exc:  # noqa: BLE001
+            last_error = exc
+            raise
+    if last_error is not None:
+        raise last_error
+    raise RuntimeError("Groq request failed")
 
 
 def _message_text(message: dict[str, Any]) -> str:
@@ -190,15 +242,31 @@ def run_energy_agent(
         {"role": "system", "content": SYSTEM_PROMPT},
         {"role": "user", "content": question.strip() + hint},
     ]
+    last_rate_limit_seconds = 0
 
-    try:
-        for _ in range(6):
-            emit({"type": "model", "text": f"Calling {model}"})
-            data = _chat(base, key, model, messages, TOOLS)
-            choice = (data.get("choices") or [{}])[0]
-            message = choice.get("message") or {}
-            tool_calls = message.get("tool_calls") or []
-            if tool_calls:
+    def try_with_candidates() -> dict[str, Any]:
+        nonlocal last_rate_limit_seconds
+        last_error: Exception | None = None
+        for candidate in groq_model_candidates():
+            try:
+                emit({"type": "model", "text": f"Calling {candidate}"})
+                data = _chat_with_retry(base, key, candidate, messages, TOOLS, attempts=3)
+                choice = (data.get("choices") or [{}])[0]
+                message = choice.get("message") or {}
+                tool_calls = message.get("tool_calls") or []
+                if not tool_calls:
+                    text = _message_text(message)
+                    if text:
+                        emit({"type": "assistant", "text": text})
+                        rec = cache.get("recommend") or {}
+                        return {
+                            "summary": text,
+                            "events": events,
+                            "source": "llm",
+                            "actions": rec.get("actions") or [],
+                        }
+                    break
+
                 messages.append(message)
                 for call in tool_calls:
                     fn = call.get("function") or {}
@@ -219,20 +287,56 @@ def run_energy_agent(
                             "content": json.dumps(result),
                         }
                     )
-                continue
 
-            text = _message_text(message)
-            if text:
-                emit({"type": "assistant", "text": text})
-                rec = cache.get("recommend") or {}
-                return {
-                    "summary": text,
-                    "events": events,
-                    "source": "llm",
-                    "actions": rec.get("actions") or [],
-                }
-            break
+                followup = _chat_with_retry(
+                    base,
+                    key,
+                    candidate,
+                    messages,
+                    tools=None,
+                    attempts=3,
+                )
+                summary_message = (followup.get("choices") or [{}])[0].get("message") or {}
+                text = _message_text(summary_message)
+                if text:
+                    emit({"type": "assistant", "text": text})
+                    rec = cache.get("recommend") or {}
+                    return {
+                        "summary": text,
+                        "events": events,
+                        "source": "llm",
+                        "actions": rec.get("actions") or [],
+                    }
+                raise RuntimeError("No summary returned by Groq")
+            except urllib.error.HTTPError as exc:
+                last_error = exc
+                if exc.code == 429:
+                    last_rate_limit_seconds = _parse_retry_after(getattr(exc, "headers", {}) or {}) or 5
+                    if candidate != groq_model_candidates()[-1]:
+                        continue
+                    break
+                if candidate != groq_model_candidates()[-1]:
+                    continue
+                raise
+            except Exception as exc:  # noqa: BLE001
+                last_error = exc
+                if candidate != groq_model_candidates()[-1]:
+                    continue
+                raise
+
+        if last_error is not None:
+            raise last_error
+        raise RuntimeError("Groq request failed")
+
+    try:
+        return try_with_candidates()
     except Exception as exc:  # noqa: BLE001
+        if last_rate_limit_seconds:
+            emit({"type": "error", "text": f"LLM rate limited ({exc}). Using local tools after {last_rate_limit_seconds}s retry window."})
+            local = run_local_tools(as_of, on_event=emit)
+            local["source_note"] = f"local (rate limited — retrying in {last_rate_limit_seconds}s)"
+            local["events"] = events
+            return local
         emit({"type": "error", "text": f"LLM unavailable ({exc}). Using local tools."})
         local = run_local_tools(as_of, on_event=emit)
         local["events"] = events

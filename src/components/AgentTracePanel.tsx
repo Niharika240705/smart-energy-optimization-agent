@@ -1,12 +1,22 @@
+import { useEffect, useState } from 'react';
 import { SparklesIcon } from 'lucide-react';
 import { useEnergy } from '../context/useEnergy';
 import { ToolTraceList } from './ToolTraceList';
 
 const DEFAULT_QUESTION = 'What is the peak tonight, are there anomalies, and what should we do?';
+const RATE_LIMIT_COOLDOWN_SECONDS = 8;
 
 export function AgentTracePanel() {
   const { agentRun, runAgent } = useEnergy();
   const running = agentRun.status === 'running';
+  const [cooldownUntil, setCooldownUntil] = useState(0);
+  const remaining = Math.max(0, Math.ceil((cooldownUntil - Date.now()) / 1000));
+
+  useEffect(() => {
+    if (!cooldownUntil) return;
+    const timer = window.setTimeout(() => setCooldownUntil(0), Math.max(0, cooldownUntil - Date.now()));
+    return () => window.clearTimeout(timer);
+  }, [cooldownUntil]);
 
   return (
     <section
@@ -28,10 +38,14 @@ export function AgentTracePanel() {
         </div>
         <button
           type="button"
-          onClick={() => void runAgent(DEFAULT_QUESTION)}
-          disabled={running}
+          onClick={() => {
+            if (remaining > 0 || running) return;
+            setCooldownUntil(Date.now() + RATE_LIMIT_COOLDOWN_SECONDS * 1000);
+            void runAgent(DEFAULT_QUESTION);
+          }}
+          disabled={running || remaining > 0}
           className="rounded-lg bg-energy-blue px-3 py-1.5 text-sm font-semibold text-white transition-colors duration-150 ease-out-expo hover:bg-[#1559c9] focus:outline-none focus-visible:ring-2 focus-visible:ring-energy-blue disabled:opacity-50">
-          {running ? 'Running…' : 'Run agent'}
+          {running ? 'Running…' : remaining > 0 ? `Wait ${remaining}s` : 'Run agent'}
         </button>
       </div>
 
@@ -52,8 +66,11 @@ export function AgentTracePanel() {
         )}
         {agentRun.source && agentRun.status === 'done' && (
           <p className="mt-3 text-[10px] font-medium uppercase tracking-wide text-ink-500">
-            {agentRun.source === 'llm' ? 'Groq tool calls' : 'Local tools'}
+            {agentRun.sourceNote ?? (agentRun.source === 'llm' ? 'Groq tool calls' : 'Local tools')}
           </p>
+        )}
+        {remaining > 0 && (
+          <p className="mt-3 text-xs text-ink-500">Please wait {remaining}s before running again.</p>
         )}
       </div>
     </section>

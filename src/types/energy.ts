@@ -46,6 +46,7 @@ export type ToolTraceEvent = {
   actions?: RecommendAction[];
   toolTrace?: ToolTraceEvent[];
   source?: AgentSource;
+  sourceNote?: string | null;
 };
 
 export type ChatMessage = {
@@ -53,6 +54,7 @@ export type ChatMessage = {
   role: 'user' | 'agent';
   text: string;
   source?: AgentSource;
+  sourceNote?: string | null;
   toolTrace?: ToolTraceEvent[];
 };
 
@@ -137,6 +139,7 @@ export type AgentApiResult = {
   actions: RecommendAction[];
   toolTrace: ToolTraceEvent[];
   source: AgentSource;
+  sourceNote?: string | null;
 };
 
 export type DayType = 'weekday' | 'weekend' | 'holiday';

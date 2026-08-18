@@ -99,6 +99,7 @@ def _agent_payload(result: dict[str, Any]) -> dict[str, Any]:
         "actions": result.get("actions") or [],
         "toolTrace": result.get("events") or [],
         "source": result.get("source") or "local",
+        "sourceNote": result.get("source_note") or result.get("sourceNote") or None,
     }
 
 

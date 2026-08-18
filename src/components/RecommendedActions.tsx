@@ -8,6 +8,25 @@ export function RecommendedActions() {
   const usingLive = live.status === 'ready' && actions.length > 0;
   const fallback = analysis.recommendations;
 
+  const formatTrigger = (action: (typeof actions)[number]) => {
+    if (action.trigger === 'anomaly') {
+      return action.zone ? `Anomaly in ${action.zone} zone (high z-score)` : 'Anomaly detection';
+    }
+    if (action.trigger === 'predicted_peak') {
+      if (action.title.toLowerCase().includes('shift')) return 'Predicted peak';
+      if (action.title.toLowerCase().includes('pre-heat') || action.title.toLowerCase().includes('pre-cool'))
+        return 'Anticipated ramp to peak';
+      if (action.title.toLowerCase().includes('thermostat')) return 'Peak-window load shedding';
+      if (action.title.toLowerCase().includes('lighting')) return 'Minor peak-window savings';
+      return 'Predicted peak';
+    }
+    return action.trigger || 'Operational trigger';
+  };
+
+  const totalSavings = usingLive
+    ? (live.recommend?.total_estimated_savings_inr ?? actions.reduce((sum, action) => sum + action.estimated_savings_inr, 0))
+    : 0;
+
   return (
     <section
       aria-labelledby="actions-heading"
@@ -31,27 +50,36 @@ export function RecommendedActions() {
       </div>
 
       {usingLive ? (
-        <ul className="mt-5 space-y-3">
-          {actions.map((action) => (
-            <li
-              key={`${action.rank}-${action.action}`}
-              className="rounded-lg border border-slate-200 p-4 transition-colors duration-150 ease-out-expo hover:border-slate-300">
-              <div className="flex items-start justify-between gap-3">
-                <p className="text-sm font-semibold text-ink-900">
-                  {action.rank}. {action.title}
-                </p>
-                <span className="shrink-0 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-energy-green">
-                  {formatInr(action.estimated_savings_inr)}
-                </span>
-              </div>
-              <p className="mt-1 text-xs font-medium text-ink-500">
-                {formatLoad(action.mw_impact, 'MW')} impact
-                {action.zone ? ` · ${action.zone}` : ''}
-              </p>
-              <p className="mt-2 text-sm leading-relaxed text-ink-700">{action.detail}</p>
-            </li>
-          ))}
-        </ul>
+        <div className="mt-5 overflow-x-auto">
+          <table className="min-w-full border-separate border-spacing-0 overflow-hidden rounded-lg border border-slate-200 text-left text-sm">
+            <thead>
+              <tr className="bg-slate-50 text-ink-900">
+                <th className="border-b border-slate-200 px-3 py-3 font-semibold">Rank</th>
+                <th className="border-b border-slate-200 px-3 py-3 font-semibold">Action</th>
+                <th className="border-b border-slate-200 px-3 py-3 font-semibold">Why / Trigger</th>
+                <th className="border-b border-slate-200 px-3 py-3 font-semibold">Expected MW impact</th>
+                <th className="border-b border-slate-200 px-3 py-3 font-semibold">Estimated ₹ savings</th>
+              </tr>
+            </thead>
+            <tbody>
+              {actions.map((action) => (
+                <tr key={`${action.rank}-${action.action}`} className="bg-white even:bg-slate-50/40">
+                  <td className="border-b border-slate-200 px-3 py-3 font-medium text-ink-700">{action.rank}</td>
+                  <td className="border-b border-slate-200 px-3 py-3 text-ink-900">{action.title}</td>
+                  <td className="border-b border-slate-200 px-3 py-3 text-ink-700">
+                    {formatTrigger(action)}
+                  </td>
+                  <td className="border-b border-slate-200 px-3 py-3 text-ink-700">
+                    {formatLoad(action.mw_impact, 'MW')} reduction
+                  </td>
+                  <td className="border-b border-slate-200 px-3 py-3 font-semibold text-ink-900">
+                    ₹{formatInr(action.estimated_savings_inr)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       ) : (
         <ol className="mt-5 space-y-3">
           {fallback.map((item, index) => (
@@ -63,6 +91,13 @@ export function RecommendedActions() {
             </li>
           ))}
         </ol>
+      )}
+
+      {usingLive && (
+        <p className="mt-5 text-sm text-ink-700">
+          <span className="font-semibold">Total estimated savings:</span> ₹{formatInr(totalSavings)} for tonight&apos;s operations.
+          Implement the top-ranked actions first (Dominion inspection, then load-shifting) to capture the largest cost benefit.
+        </p>
       )}
     </section>
   );

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import sys
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -19,9 +20,209 @@ from energy_opt.forecast import forecast
 from energy_opt.recommend import recommend
 
 st.set_page_config(page_title="PJM Energy Agent", layout="wide")
-st.title("PJM energy optimization agent")
-st.caption(
-    f"Replay clock 2018-01-01 14:00 · PJME hourly MW · LightGBM + hour/day-type anomalies · data {PJM_DATA_DIR}"
+
+# Custom CSS Injection to match the React/Vite dashboard style
+st.markdown(
+    """
+    <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+    /* Global styles */
+    .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
+        font-family: 'Inter', ui-sans-serif, system-ui, sans-serif !important;
+        color: #1f3a52 !important;
+        background-color: #f8fafc !important;
+    }
+    
+    /* Headings */
+    h1, h2, h3, h4, h5, h6 {
+        font-family: 'Inter', sans-serif !important;
+        color: #0b1a2b !important;
+        letter-spacing: -0.025em !important;
+    }
+    h1 {
+        font-size: 2.25rem !important;
+        font-weight: 800 !important;
+        margin-bottom: 0.5rem !important;
+    }
+    /* Banner headings should remain white */
+    div[style*="linear-gradient"] h1,
+    div[style*="06213f"] h1 {
+        color: #ffffff !important;
+    }
+    
+    /* Metrics section */
+    div[data-testid="stMetric"] {
+        background-color: #ffffff !important;
+        border: 1px solid #e2e8f0 !important;
+        border-radius: 0.75rem !important;
+        padding: 1.25rem 1.5rem !important;
+        box-shadow: 0 1px 3px 0 rgba(11, 26, 43, 0.05) !important;
+        margin-bottom: 0.5rem !important;
+    }
+    div[data-testid="stMetricLabel"] > div {
+        font-size: 0.875rem !important;
+        font-weight: 500 !important;
+        color: #5b7288 !important;
+    }
+    div[data-testid="stMetricValue"] > div {
+        font-size: 1.875rem !important;
+        font-weight: 700 !important;
+        color: #0b1a2b !important;
+        letter-spacing: -0.025em !important;
+        margin-top: 0.25rem !important;
+    }
+    div[data-testid="stMetricDelta"] > div {
+        font-size: 0.875rem !important;
+        font-weight: 600 !important;
+        color: #12a8a0 !important;
+    }
+    
+    /* Sidebar styling */
+    [data-testid="stSidebar"],
+    [data-testid="stSidebar"] > div,
+    [data-testid="stSidebar"] [data-testid="stSidebarUserContent"],
+    [data-testid="stSidebar"] section,
+    [data-testid="stSidebar"] .stVerticalBlock {
+        background-color: #ffffff !important;
+        border-right: 1px solid #e2e8f0 !important;
+    }
+    
+    /* EXPLICIT DARK COLOR RULES FOR ALL SIDEBAR TEXT TO PREVENT INVISIBLE TEXT */
+    [data-testid="stSidebar"] label,
+    [data-testid="stSidebar"] p,
+    [data-testid="stSidebar"] span,
+    [data-testid="stSidebar"] h1,
+    [data-testid="stSidebar"] h2,
+    [data-testid="stSidebar"] h3,
+    [data-testid="stSidebar"] h4,
+    [data-testid="stSidebar"] div,
+    [data-testid="stSidebar"] small {
+        color: #1f3a52 !important;
+    }
+    [data-testid="stSidebar"] strong {
+        color: #0b1a2b !important;
+    }
+    [data-testid="stSidebar"] input,
+    [data-testid="stSidebar"] textarea,
+    [data-testid="stSidebar"] select,
+    [data-testid="stSidebar"] [data-baseweb="select"] div {
+        color: #0b1a2b !important;
+        background-color: #ffffff !important;
+    }
+    
+    /* Button styling */
+    button[data-testid="stBaseButton-primary"] {
+        background-color: #1d6ff2 !important;
+        color: #ffffff !important;
+        border-radius: 0.5rem !important;
+        border: none !important;
+        font-weight: 600 !important;
+        padding: 0.5rem 1.25rem !important;
+        transition: all 0.2s cubic-bezier(0.23, 1, 0.32, 1) !important;
+        box-shadow: 0 4px 6px -1px rgba(29, 111, 242, 0.15), 0 2px 4px -1px rgba(29, 111, 242, 0.08) !important;
+        width: 100% !important;
+    }
+    button[data-testid="stBaseButton-primary"]:hover {
+        background-color: #1557c2 !important;
+        box-shadow: 0 10px 15px -3px rgba(29, 111, 242, 0.25), 0 4px 6px -2px rgba(29, 111, 242, 0.08) !important;
+        transform: translateY(-1px) !important;
+    }
+    button[data-testid="stBaseButton-primary"]:active {
+        transform: translateY(0px) !important;
+    }
+    
+    /* Secondary buttons if any */
+    button[data-testid="stBaseButton-secondary"] {
+        background-color: #ffffff !important;
+        color: #1f3a52 !important;
+        border: 1px solid #e2e8f0 !important;
+        border-radius: 0.5rem !important;
+        font-weight: 500 !important;
+        transition: all 0.2s cubic-bezier(0.23, 1, 0.32, 1) !important;
+    }
+    button[data-testid="stBaseButton-secondary"]:hover {
+        border-color: #93a5b6 !important;
+        color: #0b1a2b !important;
+        background-color: #f8fafc !important;
+    }
+
+    /* Container for recommended actions */
+    div[data-testid="stVerticalBlockBorderWrapper"] {
+        border: 1px solid #e2e8f0 !important;
+        border-radius: 0.75rem !important;
+        background-color: #ffffff !important;
+        box-shadow: 0 1px 3px 0 rgba(11, 26, 43, 0.05) !important;
+        padding: 1.25rem !important;
+        margin-bottom: 0.75rem !important;
+        transition: border-color 0.15s cubic-bezier(0.23, 1, 0.32, 1) !important;
+    }
+    div[data-testid="stVerticalBlockBorderWrapper"]:hover {
+        border-color: #93a5b6 !important;
+    }
+
+    /* Input inputs styling */
+    div[data-testid="stTextInput"] input, div[data-testid="stTextArea"] textarea {
+        border: 1px solid #e2e8f0 !important;
+        border-radius: 0.5rem !important;
+        color: #0b1a2b !important;
+        background-color: #ffffff !important;
+    }
+    div[data-testid="stTextInput"] input:focus, div[data-testid="stTextArea"] textarea:focus {
+        border-color: #1d6ff2 !important;
+        box-shadow: 0 0 0 2px rgba(29, 111, 242, 0.15) !important;
+    }
+    
+    /* Streamlit success and info alerts styling */
+    div[data-testid="stNotification"] {
+        border-radius: 0.5rem !important;
+        border: 1px solid #e2e8f0 !important;
+        font-size: 0.875rem !important;
+        background-color: #ffffff !important;
+        color: #1f3a52 !important;
+    }
+    div[data-testid="stNotification"] p,
+    div[data-testid="stNotification"] span,
+    div[data-testid="stNotification"] div,
+    div[data-testid="stNotification"] [data-testid="stMarkdownContainer"] p {
+        color: #1f3a52 !important;
+    }
+    div[data-testid="stNotification"] div[class*="success"] {
+        background-color: #ecfdf5 !important;
+        border-color: #d1fae5 !important;
+        color: #18b26b !important;
+    }
+    div[data-testid="stNotification"] div[class*="info"] {
+        background-color: #eff6ff !important;
+        border-color: #dbeafe !important;
+        color: #1d6ff2 !important;
+    }
+    
+    /* Dataframe styling wrapper */
+    div[data-testid="stDataFrame"] {
+        border: 1px solid #e2e8f0 !important;
+        border-radius: 0.5rem !important;
+        overflow: hidden !important;
+        background-color: #ffffff !important;
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
+# Styled HeroSection banner matching React dashboard
+st.markdown(
+    f"""
+    <div class="hero-banner" style="background: linear-gradient(135deg, #06213f, #0b3b57, #0d5f4a); padding: 2.25rem; border-radius: 1rem; color: white; margin-bottom: 2rem; box-shadow: 0 10px 25px -5px rgba(6,33,63,0.3); font-family: 'Inter', sans-serif;">
+        <span style="display: inline-flex; align-items: center; gap: 0.5rem; border-radius: 9999px; background-color: rgba(255,255,255,0.1); padding: 0.25rem 0.75rem; font-size: 0.75rem; font-weight: 500; color: #a7f3d0; border: 1px solid rgba(255,255,255,0.15);">
+            <span style="height: 0.375rem; width: 0.375rem; border-radius: 9999px; background-color: #34d399;"></span>
+            Agent online · monitoring 14 zones
+        </span>
+        <h1 style="color: white !important; font-size: 2.25rem; font-weight: 800; margin-top: 1rem; margin-bottom: 0.5rem; letter-spacing: -0.025em; line-height: 1.15; border: none !important; padding: 0 !important; font-family: 'Inter', sans-serif;">PJM energy optimization agent</h1>
+        <p style="color: #e2e8f0; font-size: 0.925rem; margin: 0; line-height: 1.5; font-family: 'Inter', sans-serif;">Replay clock 2018-01-01 14:00 · PJME hourly MW · LightGBM + hour/day-type anomalies · data {PJM_DATA_DIR}</p>
+    </div>
+    """,
+    unsafe_allow_html=True
 )
 
 as_of = st.sidebar.text_input("as_of", AS_OF)
@@ -29,7 +230,16 @@ question = st.sidebar.text_area(
     "Ask the agent",
     "What is the peak tonight, are there anomalies, and what should we do?",
 )
-run_clicked = st.sidebar.button("Run agent", type="primary")
+cooldown_seconds = 8
+run_cooldown_until = st.session_state.get("run_cooldown_until", 0.0)
+remaining_wait = max(0, int(round(run_cooldown_until - time.time())))
+run_clicked = st.sidebar.button(
+    "Run agent" if remaining_wait <= 0 else f"Please wait {remaining_wait}s",
+    type="primary",
+    disabled=remaining_wait > 0,
+)
+if run_clicked:
+    st.session_state.run_cooldown_until = time.time() + cooldown_seconds
 
 
 @st.cache_data(show_spinner=False)
@@ -66,21 +276,52 @@ try:
     long = merged.melt("datetime", value_vars=["actual_mw", "predicted_mw"], var_name="series", value_name="mw")
     lines = (
         alt.Chart(long)
-        .mark_line()
+        .mark_line(strokeWidth=3)
         .encode(
             x=alt.X("datetime:T", title="Time"),
-            y=alt.Y("mw:Q", title="MW"),
-            color=alt.Color("series:N", scale=alt.Scale(range=["#1f77b4", "#2ca02c"])),
+            y=alt.Y("mw:Q", title="MW", scale=alt.Scale(zero=False)),
+            color=alt.Color(
+                "series:N",
+                scale=alt.Scale(domain=["actual_mw", "predicted_mw"], range=["#1d6ff2", "#18b26b"]),
+                legend=alt.Legend(title="Series")
+            ),
         )
     )
     layers = [lines]
     if not flag_df.empty:
         layers.append(
             alt.Chart(flag_df)
-            .mark_point(color="red", size=90, filled=True)
-            .encode(x="datetime:T", y=alt.Y("mw:Q"), tooltip=["timestamp", "mw", "zscore", "day_type"])
+            .mark_point(color="#e0342c", size=90, filled=True)
+            .encode(
+                x="datetime:T",
+                y=alt.Y("mw:Q"),
+                tooltip=["timestamp", "mw", "zscore", "day_type"]
+            )
         )
-    st.altair_chart(alt.layer(*layers).resolve_scale(y="shared").properties(height=320), use_container_width=True)
+    chart_obj = (
+        alt.layer(*layers)
+        .resolve_scale(y="shared")
+        .properties(height=320)
+        .configure_axis(
+            labelFont="Inter, sans-serif",
+            titleFont="Inter, sans-serif",
+            labelColor="#5b7288",
+            titleColor="#0b1a2b",
+            gridColor="#eef2f6",
+            domain=False,
+            ticks=False
+        )
+        .configure_legend(
+            labelFont="Inter, sans-serif",
+            titleFont="Inter, sans-serif",
+            labelColor="#5b7288",
+            titleColor="#0b1a2b"
+        )
+        .configure_view(
+            stroke=None
+        )
+    )
+    st.altair_chart(chart_obj, use_container_width=True)
 except Exception:  # noqa: BLE001
     st.line_chart(merged.set_index("datetime")[["actual_mw", "predicted_mw"]])
 
@@ -92,36 +333,57 @@ if not flag_df.empty:
         use_container_width=True,
     )
 
-st.subheader("Recommended actions")
-for action in rec.get("actions") or []:
-    with st.container(border=True):
-        st.markdown(
-            f"**{action['rank']}. {action['title']}** — estimated **₹{action['estimated_savings_inr']:,}** "
-            f"({action['mw_impact']} MW)"
-        )
-        st.write(action["detail"])
+out: dict = {}
+with st.expander("🔍 Raw tool calls", expanded=False):
+    trace_box = st.empty()
+    if run_clicked:
+        lines: list[str] = []
 
-st.subheader("Agent tool trace")
-trace_box = st.empty()
+        def on_event(event: dict) -> None:
+            kind = event.get("type")
+            if kind == "tool_call":
+                lines.append(f"→ tool `{event.get('name')}` {json.dumps(event.get('arguments') or {})}")
+            elif kind == "tool_result":
+                result = event.get("result") or {}
+                preview = {k: result[k] for k in list(result)[:4]}
+                lines.append(f"← `{event.get('name')}` {json.dumps(preview, default=str)[:400]}")
+            elif kind in {"model", "note", "error"}:
+                lines.append(f"*{event.get('text')}*")
+            trace_box.markdown("\n\n".join(lines))
+
+        out = run_energy_agent(question, as_of=as_of, on_event=on_event)
+        source_label = out.get("source_note") or out.get("source") or "done"
+        st.success(source_label)
+    else:
+        st.info("Click **Run agent** in the sidebar to stream Groq tool calls (forecast → anomaly → recommend).")
+
 if run_clicked:
-    lines: list[str] = []
+    summary_text = out.get("summary") or ""
+    st.subheader("Summary")
+    st.markdown(summary_text)
 
-    def on_event(event: dict) -> None:
-        kind = event.get("type")
-        if kind == "tool_call":
-            lines.append(f"→ tool `{event.get('name')}` {json.dumps(event.get('arguments') or {})}")
-        elif kind == "tool_result":
-            result = event.get("result") or {}
-            preview = {k: result[k] for k in list(result)[:4]}
-            lines.append(f"← `{event.get('name')}` {json.dumps(preview, default=str)[:400]}")
-        elif kind == "assistant":
-            lines.append(f"\n**Agent:** {event.get('text')}")
-        elif kind in {"model", "note", "error"}:
-            lines.append(f"*{event.get('text')}*")
-        trace_box.markdown("\n\n".join(lines))
+    actions = list((out.get("actions") or rec.get("actions") or []))
+    if actions:
+        table_df = pd.DataFrame(actions)[[
+            "rank",
+            "title",
+            "mw_impact",
+            "estimated_savings_inr",
+            "detail",
+        ]].rename(
+            columns={
+                "rank": "Rank",
+                "title": "Action",
+                "mw_impact": "MW impact",
+                "estimated_savings_inr": "Est. savings (₹)",
+                "detail": "Detail",
+            }
+        )
+        st.subheader("Recommended actions")
+        st.dataframe(table_df, hide_index=True, use_container_width=True)
 
-    out = run_energy_agent(question, as_of=as_of, on_event=on_event)
-    st.success(out.get("source", "done"))
-    st.markdown(out.get("summary") or "")
-else:
-    st.info("Click **Run agent** in the sidebar to stream Groq tool calls (forecast → anomaly → recommend).")
+        total = int(sum(float(a.get("estimated_savings_inr", 0)) for a in actions))
+        st.markdown(f"**Total estimated savings:** ₹{total:,}")
+    else:
+        st.subheader("Recommended actions")
+        st.info("No recommended actions were generated.")

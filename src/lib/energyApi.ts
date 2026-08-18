@@ -91,7 +91,8 @@ function asAgentResult(data: Partial<AgentApiResult> & { events?: ToolTraceEvent
     summary: (data.summary ?? '').trim(),
     actions: data.actions ?? [],
     toolTrace: data.toolTrace ?? data.events ?? [],
-    source
+    source,
+    sourceNote: data.sourceNote ?? (data.source === 'llm' ? 'Groq tool calls' : null)
   };
 }
 
@@ -109,6 +110,7 @@ async function readAgentSse(
   let summary = '';
   let actions: AgentApiResult['actions'] = [];
   let source: AgentSource = 'local';
+  let sourceNote: string | null = null;
   const toolTrace: ToolTraceEvent[] = [];
 
   const handleBlock = (block: string) => {
@@ -119,6 +121,7 @@ async function readAgentSse(
       summary = (event.summary ?? summary).trim();
       actions = event.actions ?? actions;
       source = event.source === 'llm' ? 'llm' : source;
+      sourceNote = event.sourceNote ?? sourceNote ?? (event.source === 'llm' ? 'Groq tool calls' : null);
       if (!toolTrace.length && event.toolTrace?.length) {
         toolTrace.push(...event.toolTrace);
       }
@@ -146,7 +149,7 @@ async function readAgentSse(
   }
   if (buf.trim()) handleBlock(buf);
 
-  return { summary, actions, toolTrace, source };
+  return { summary, actions, toolTrace, source, sourceNote };
 }
 
 export async function runPythonAgent(

@@ -87,11 +87,21 @@ def load_dotenv() -> dict[str, str]:
     return env
 
 
+def groq_model_candidates() -> list[str]:
+    env = {**os.environ, **load_dotenv()}
+    configured = (env.get("OPENAI_MODEL") or env.get("LLM_MODEL") or "").strip()
+    candidates = []
+    for model in [configured, "openai/gpt-oss-120b", "llama-3.1-8b-instant"]:
+        if model and model not in candidates:
+            candidates.append(model)
+    return candidates or ["openai/gpt-oss-120b"]
+
+
 def groq_credentials() -> tuple[str, str, str]:
     env = {**os.environ, **load_dotenv()}
     key = (env.get("OPENAI_API_KEY") or env.get("GROQ_API_KEY") or "").strip()
     base = (env.get("OPENAI_BASE_URL") or "https://api.groq.com/openai/v1").rstrip("/")
     if key.startswith("gsk_") and "api.openai.com" in base:
         base = "https://api.groq.com/openai/v1"
-    model = env.get("OPENAI_MODEL") or env.get("LLM_MODEL") or "openai/gpt-oss-120b"
+    model = groq_model_candidates()[0]
     return key, base, model

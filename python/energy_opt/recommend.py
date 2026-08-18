@@ -7,6 +7,7 @@ import pandas as pd
 from energy_opt.config import (
     AS_OF,
     CAMPUS_SHARE_OF_PJME,
+    OFFPEAK_TARIFF_INR_PER_MWH,
     PEAK_END_HOUR,
     PEAK_START_HOUR,
     PEAK_TARIFF_INR_PER_MWH,
@@ -80,6 +81,60 @@ def recommend(
                 "trigger": "predicted_peak",
                 "mw_impact": round(precool, 1),
                 "estimated_savings_inr": _inr(precool * PEAK_TARIFF_INR_PER_MWH),
+            }
+        )
+
+        # BESS Discharge
+        bess_mw = max(campus_peak * 0.05, 0)
+        bess_savings = bess_mw * (PEAK_TARIFF_INR_PER_MWH - OFFPEAK_TARIFF_INR_PER_MWH)
+        actions.append(
+            {
+                "rank": 0,
+                "action": "bess_peak_discharge",
+                "title": "Discharge battery storage system (BESS)",
+                "detail": (
+                    "Discharge campus battery storage system during peak tariff hours to reduce "
+                    "demand charges and avoid peak rates."
+                ),
+                "trigger": "predicted_peak",
+                "mw_impact": round(bess_mw, 1),
+                "estimated_savings_inr": _inr(bess_savings),
+            }
+        )
+
+        # Optimize Lighting
+        light_mw = max(campus_peak * 0.02, 0)
+        light_savings = light_mw * PEAK_TARIFF_INR_PER_MWH
+        actions.append(
+            {
+                "rank": 0,
+                "action": "optimize_lighting_schedule",
+                "title": "Reduce lighting in non-essential areas",
+                "detail": (
+                    f"Reduce common area, hallway, and parking lot lighting levels "
+                    f"by 15% during the peak {PEAK_START_HOUR:02d}:00–{PEAK_END_HOUR:02d}:00 window."
+                ),
+                "trigger": "predicted_peak",
+                "mw_impact": round(light_mw, 1),
+                "estimated_savings_inr": _inr(light_savings),
+            }
+        )
+
+        # Adjust Thermostats
+        thermo_mw = max(campus_peak * 0.03, 0)
+        thermo_savings = thermo_mw * PEAK_TARIFF_INR_PER_MWH
+        actions.append(
+            {
+                "rank": 0,
+                "action": "adjust_thermostats_peak",
+                "title": "Adjust smart thermostat setpoints (+1.5°C)",
+                "detail": (
+                    "Set office thermostats to 24.5°C during the peak window to "
+                    "shed non-critical heating/cooling load."
+                ),
+                "trigger": "predicted_peak",
+                "mw_impact": round(thermo_mw, 1),
+                "estimated_savings_inr": _inr(thermo_savings),
             }
         )
 
