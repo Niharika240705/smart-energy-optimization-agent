@@ -19,8 +19,9 @@
   "notes": {
     "NI": "Series ends 2010-01-02 \u2014 excluded from the 2018 replay window.",
     "PJM_Load": "Series ends 2001-01-02 \u2014 excluded from the 2018 replay window.",
-    "weather": "Hourly temperature_2m from Open-Meteo archive at Philadelphia (PJME).",
-    "features": "hour, day_of_week, is_holiday, lag_1, lag_24, lag_168, temperature_c"
+    "weather": "Hourly temperature_2m + relative humidity from Open-Meteo; synthetic weather is generated when API data is unavailable.",
+    "pricing": "Dynamic hourly tariff engineered from peak/off-peak policy, seasonality, and intraday demand shape.",
+    "features": "hour, day_of_week, month, season, peak/off-peak flags, lag_1/24/168, temperature_c, humidity_pct, price_inr_per_mwh"
   },
   "asOf": "2018-01-01 14:00:00",
   "systemId": "PJME",
@@ -42,14 +43,19 @@
       "timestamp": "2018-01-01 01:00:00",
       "actual": 38925,
       "predicted": 26710,
-      "temperatureC": -12.4,
+      "temperatureC": 12.7,
       "features": {
         "hour": 1,
         "day_of_week": 0,
+        "is_peak_hour": false,
+        "is_offpeak_hour": true,
+        "season": "winter",
         "is_holiday": true,
         "lag_1": 39928,
         "lag_24": 35242,
-        "lag_168": 26710
+        "lag_168": 26710,
+        "humidity_pct": 74.8,
+        "price_inr_per_mwh": 3141.41
       }
     },
     {
@@ -57,14 +63,19 @@
       "timestamp": "2018-01-01 02:00:00",
       "actual": 38298,
       "predicted": 25666,
-      "temperatureC": -12.7,
+      "temperatureC": 11.4,
       "features": {
         "hour": 2,
         "day_of_week": 0,
+        "is_peak_hour": false,
+        "is_offpeak_hour": true,
+        "season": "winter",
         "is_holiday": true,
         "lag_1": 38925,
         "lag_24": 34410,
-        "lag_168": 25666
+        "lag_168": 25666,
+        "humidity_pct": 77.0,
+        "price_inr_per_mwh": 3180.0
       }
     },
     {
@@ -72,14 +83,19 @@
       "timestamp": "2018-01-01 03:00:00",
       "actual": 37808,
       "predicted": 25085,
-      "temperatureC": -13.0,
+      "temperatureC": 10.2,
       "features": {
         "hour": 3,
         "day_of_week": 0,
+        "is_peak_hour": false,
+        "is_offpeak_hour": true,
+        "season": "winter",
         "is_holiday": true,
         "lag_1": 38298,
         "lag_24": 34150,
-        "lag_168": 25085
+        "lag_168": 25085,
+        "humidity_pct": 78.4,
+        "price_inr_per_mwh": 3213.14
       }
     },
     {
@@ -87,14 +103,19 @@
       "timestamp": "2018-01-01 04:00:00",
       "actual": 37742,
       "predicted": 24923,
-      "temperatureC": -13.2,
+      "temperatureC": 8.9,
       "features": {
         "hour": 4,
         "day_of_week": 0,
+        "is_peak_hour": false,
+        "is_offpeak_hour": true,
+        "season": "winter",
         "is_holiday": true,
         "lag_1": 37808,
         "lag_24": 34220,
-        "lag_168": 24923
+        "lag_168": 24923,
+        "humidity_pct": 78.9,
+        "price_inr_per_mwh": 3238.56
       }
     },
     {
@@ -102,14 +123,19 @@
       "timestamp": "2018-01-01 05:00:00",
       "actual": 38049,
       "predicted": 25259,
-      "temperatureC": -13.4,
+      "temperatureC": 7.9,
       "features": {
         "hour": 5,
         "day_of_week": 0,
+        "is_peak_hour": false,
+        "is_offpeak_hour": true,
+        "season": "winter",
         "is_holiday": true,
         "lag_1": 37742,
         "lag_24": 34627,
-        "lag_168": 25259
+        "lag_168": 25259,
+        "humidity_pct": 78.5,
+        "price_inr_per_mwh": 3254.55
       }
     },
     {
@@ -117,14 +143,19 @@
       "timestamp": "2018-01-01 06:00:00",
       "actual": 38821,
       "predicted": 26232,
-      "temperatureC": -13.6,
+      "temperatureC": 7.1,
       "features": {
         "hour": 6,
         "day_of_week": 0,
+        "is_peak_hour": false,
+        "is_offpeak_hour": true,
+        "season": "winter",
         "is_holiday": true,
         "lag_1": 38049,
         "lag_24": 35438,
-        "lag_168": 26232
+        "lag_168": 26232,
+        "humidity_pct": 77.1,
+        "price_inr_per_mwh": 3260.0
       }
     },
     {
@@ -132,14 +163,19 @@
       "timestamp": "2018-01-01 07:00:00",
       "actual": 39762,
       "predicted": 27605,
-      "temperatureC": -13.7,
+      "temperatureC": 6.6,
       "features": {
         "hour": 7,
         "day_of_week": 0,
+        "is_peak_hour": false,
+        "is_offpeak_hour": true,
+        "season": "winter",
         "is_holiday": true,
         "lag_1": 38821,
         "lag_24": 36615,
-        "lag_168": 27605
+        "lag_168": 27605,
+        "humidity_pct": 75.0,
+        "price_inr_per_mwh": 3254.55
       }
     },
     {
@@ -147,14 +183,19 @@
       "timestamp": "2018-01-01 08:00:00",
       "actual": 40154,
       "predicted": 28948,
-      "temperatureC": -14.0,
+      "temperatureC": 6.4,
       "features": {
         "hour": 8,
         "day_of_week": 0,
+        "is_peak_hour": false,
+        "is_offpeak_hour": true,
+        "season": "winter",
         "is_holiday": true,
         "lag_1": 39762,
         "lag_24": 37612,
-        "lag_168": 28948
+        "lag_168": 28948,
+        "humidity_pct": 72.3,
+        "price_inr_per_mwh": 3238.56
       }
     },
     {
@@ -162,14 +203,19 @@
       "timestamp": "2018-01-01 09:00:00",
       "actual": 40309,
       "predicted": 30051,
-      "temperatureC": -13.4,
+      "temperatureC": 6.6,
       "features": {
         "hour": 9,
         "day_of_week": 0,
+        "is_peak_hour": false,
+        "is_offpeak_hour": true,
+        "season": "winter",
         "is_holiday": true,
         "lag_1": 40154,
         "lag_24": 38435,
-        "lag_168": 30051
+        "lag_168": 30051,
+        "humidity_pct": 69.0,
+        "price_inr_per_mwh": 3213.14
       }
     },
     {
@@ -177,14 +223,19 @@
       "timestamp": "2018-01-01 10:00:00",
       "actual": 39884,
       "predicted": 30606,
-      "temperatureC": -11.7,
+      "temperatureC": 7.1,
       "features": {
         "hour": 10,
         "day_of_week": 0,
+        "is_peak_hour": false,
+        "is_offpeak_hour": true,
+        "season": "winter",
         "is_holiday": true,
         "lag_1": 40309,
         "lag_24": 38803,
-        "lag_168": 30606
+        "lag_168": 30606,
+        "humidity_pct": 65.6,
+        "price_inr_per_mwh": 3180.0
       }
     },
     {
@@ -192,14 +243,19 @@
       "timestamp": "2018-01-01 11:00:00",
       "actual": 39544,
       "predicted": 30794,
-      "temperatureC": -10.2,
+      "temperatureC": 7.9,
       "features": {
         "hour": 11,
         "day_of_week": 0,
+        "is_peak_hour": false,
+        "is_offpeak_hour": true,
+        "season": "winter",
         "is_holiday": true,
         "lag_1": 39884,
         "lag_24": 39375,
-        "lag_168": 30794
+        "lag_168": 30794,
+        "humidity_pct": 62.1,
+        "price_inr_per_mwh": 3141.41
       }
     },
     {
@@ -207,14 +263,19 @@
       "timestamp": "2018-01-01 12:00:00",
       "actual": 39270,
       "predicted": 30775,
-      "temperatureC": -8.8,
+      "temperatureC": 8.9,
       "features": {
         "hour": 12,
         "day_of_week": 0,
+        "is_peak_hour": false,
+        "is_offpeak_hour": true,
+        "season": "winter",
         "is_holiday": true,
         "lag_1": 39544,
         "lag_24": 39565,
-        "lag_168": 30775
+        "lag_168": 30775,
+        "humidity_pct": 58.8,
+        "price_inr_per_mwh": 3100.0
       }
     },
     {
@@ -222,14 +283,19 @@
       "timestamp": "2018-01-01 13:00:00",
       "actual": 38987,
       "predicted": 30487,
-      "temperatureC": -7.5,
+      "temperatureC": 10.2,
       "features": {
         "hour": 13,
         "day_of_week": 0,
+        "is_peak_hour": false,
+        "is_offpeak_hour": true,
+        "season": "winter",
         "is_holiday": true,
         "lag_1": 39270,
         "lag_24": 39664,
-        "lag_168": 30487
+        "lag_168": 30487,
+        "humidity_pct": 56.0,
+        "price_inr_per_mwh": 3058.59
       }
     },
     {
@@ -237,14 +303,19 @@
       "timestamp": "2018-01-01 14:00:00",
       "actual": 38726,
       "predicted": 30217,
-      "temperatureC": -6.7,
+      "temperatureC": 11.4,
       "features": {
         "hour": 14,
         "day_of_week": 0,
+        "is_peak_hour": false,
+        "is_offpeak_hour": true,
+        "season": "winter",
         "is_holiday": true,
         "lag_1": 38987,
         "lag_24": 39888,
-        "lag_168": 30217
+        "lag_168": 30217,
+        "humidity_pct": 53.8,
+        "price_inr_per_mwh": 3020.0
       }
     },
     {
@@ -252,14 +323,19 @@
       "timestamp": "2018-01-01 15:00:00",
       "actual": null,
       "predicted": 42217,
-      "temperatureC": -6.1,
+      "temperatureC": 12.7,
       "features": {
         "hour": 15,
         "day_of_week": 0,
+        "is_peak_hour": false,
+        "is_offpeak_hour": true,
+        "season": "winter",
         "is_holiday": true,
         "lag_1": 38726,
         "lag_24": 40210,
-        "lag_168": 30232
+        "lag_168": 30232,
+        "humidity_pct": 52.4,
+        "price_inr_per_mwh": 2986.86
       }
     },
     {
@@ -267,14 +343,19 @@
       "timestamp": "2018-01-01 16:00:00",
       "actual": null,
       "predicted": 42818,
-      "temperatureC": -6.1,
+      "temperatureC": 13.9,
       "features": {
         "hour": 16,
         "day_of_week": 0,
+        "is_peak_hour": false,
+        "is_offpeak_hour": true,
+        "season": "winter",
         "is_holiday": true,
         "lag_1": 38737,
         "lag_24": 40604,
-        "lag_168": 30663
+        "lag_168": 30663,
+        "humidity_pct": 51.9,
+        "price_inr_per_mwh": 2961.44
       }
     },
     {
@@ -282,14 +363,19 @@
       "timestamp": "2018-01-01 17:00:00",
       "actual": null,
       "predicted": 44961,
-      "temperatureC": -6.4,
+      "temperatureC": 15.0,
       "features": {
         "hour": 17,
         "day_of_week": 0,
+        "is_peak_hour": true,
+        "is_offpeak_hour": false,
+        "season": "winter",
         "is_holiday": true,
         "lag_1": 39337,
         "lag_24": 42013,
-        "lag_168": 32197
+        "lag_168": 32197,
+        "humidity_pct": 52.4,
+        "price_inr_per_mwh": 4045.45
       }
     },
     {
@@ -297,14 +383,19 @@
       "timestamp": "2018-01-01 18:00:00",
       "actual": null,
       "predicted": 47778,
-      "temperatureC": -7.1,
+      "temperatureC": 15.8,
       "features": {
         "hour": 18,
         "day_of_week": 0,
+        "is_peak_hour": true,
+        "is_offpeak_hour": false,
+        "season": "winter",
         "is_holiday": true,
         "lag_1": 41213,
         "lag_24": 44605,
-        "lag_168": 34215
+        "lag_168": 34215,
+        "humidity_pct": 53.7,
+        "price_inr_per_mwh": 4040.0
       }
     },
     {
@@ -312,14 +403,19 @@
       "timestamp": "2018-01-01 19:00:00",
       "actual": null,
       "predicted": 48068,
-      "temperatureC": -7.7,
+      "temperatureC": 16.3,
       "features": {
         "hour": 19,
         "day_of_week": 0,
+        "is_peak_hour": true,
+        "is_offpeak_hour": false,
+        "season": "winter",
         "is_holiday": true,
         "lag_1": 44147,
         "lag_24": 44650,
-        "lag_168": 34422
+        "lag_168": 34422,
+        "humidity_pct": 55.8,
+        "price_inr_per_mwh": 4045.45
       }
     },
     {
@@ -327,14 +423,19 @@
       "timestamp": "2018-01-01 20:00:00",
       "actual": null,
       "predicted": 48044,
-      "temperatureC": -9.9,
+      "temperatureC": 16.4,
       "features": {
         "hour": 20,
         "day_of_week": 0,
+        "is_peak_hour": true,
+        "is_offpeak_hour": false,
+        "season": "winter",
         "is_holiday": true,
         "lag_1": 44343,
         "lag_24": 43948,
-        "lag_168": 34405
+        "lag_168": 34405,
+        "humidity_pct": 58.6,
+        "price_inr_per_mwh": 4061.44
       }
     },
     {
@@ -342,14 +443,19 @@
       "timestamp": "2018-01-01 21:00:00",
       "actual": null,
       "predicted": 47904,
-      "temperatureC": -9.3,
+      "temperatureC": 16.3,
       "features": {
         "hour": 21,
         "day_of_week": 0,
+        "is_peak_hour": true,
+        "is_offpeak_hour": false,
+        "season": "winter",
         "is_holiday": true,
         "lag_1": 44284,
         "lag_24": 43092,
-        "lag_168": 34305
+        "lag_168": 34305,
+        "humidity_pct": 61.8,
+        "price_inr_per_mwh": 4086.86
       }
     },
     {
@@ -357,14 +463,19 @@
       "timestamp": "2018-01-01 22:00:00",
       "actual": null,
       "predicted": 46992,
-      "temperatureC": -9.2,
+      "temperatureC": 15.8,
       "features": {
         "hour": 22,
         "day_of_week": 0,
+        "is_peak_hour": false,
+        "is_offpeak_hour": true,
+        "season": "winter",
         "is_holiday": true,
         "lag_1": 43751,
         "lag_24": 42090,
-        "lag_168": 33652
+        "lag_168": 33652,
+        "humidity_pct": 65.3,
+        "price_inr_per_mwh": 3020.0
       }
     },
     {
@@ -372,14 +483,19 @@
       "timestamp": "2018-01-01 23:00:00",
       "actual": null,
       "predicted": 45459,
-      "temperatureC": -9.3,
+      "temperatureC": 15.0,
       "features": {
         "hour": 23,
         "day_of_week": 0,
+        "is_peak_hour": false,
+        "is_offpeak_hour": true,
+        "season": "winter",
         "is_holiday": true,
         "lag_1": 42402,
         "lag_24": 40972,
-        "lag_168": 32554
+        "lag_168": 32554,
+        "humidity_pct": 68.8,
+        "price_inr_per_mwh": 3058.59
       }
     },
     {
@@ -387,14 +503,19 @@
       "timestamp": "2018-01-02 00:00:00",
       "actual": null,
       "predicted": 43669,
-      "temperatureC": -9.5,
+      "temperatureC": 13.8,
       "features": {
         "hour": 0,
         "day_of_week": 1,
+        "is_peak_hour": false,
+        "is_offpeak_hour": true,
+        "season": "winter",
         "is_holiday": false,
         "lag_1": 40164,
         "lag_24": 39928,
-        "lag_168": 31272
+        "lag_168": 31272,
+        "humidity_pct": 72.2,
+        "price_inr_per_mwh": 3100.0
       }
     }
   ],
@@ -505,16 +626,22 @@
     "day_of_week": 0,
     "is_weekend": false,
     "is_holiday": true,
+    "is_peak_hour": false,
+    "is_offpeak_hour": true,
+    "season": "winter",
+    "season_code": 0,
     "day_type": "holiday",
     "lag_1": 38987,
     "lag_24": 39888,
     "lag_168": 30217,
-    "temperature_c": -6.7
+    "temperature_c": 11.4,
+    "humidity_pct": 53.8,
+    "price_inr_per_mwh": 3020.0
   },
   "peakTariffInrPerMwh": 4500.0,
   "offPeakTariffInrPerMwh": 2500.0,
   "demandChargeInrPerMwMonth": 850000.0,
   "billingDays": 30,
   "gridKgCo2ePerKwh": 0.4,
-  "temperatureC": -6.7
+  "temperatureC": 11.4
 }

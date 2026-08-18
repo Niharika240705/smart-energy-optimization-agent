@@ -21,6 +21,61 @@ def _inr(amount: float) -> int:
     return int(round(amount))
 
 
+def _priority_from_savings(estimated_savings_inr: int) -> str:
+    if estimated_savings_inr >= 100000:
+        return "High"
+    if estimated_savings_inr >= 30000:
+        return "Medium"
+    return "Low"
+
+
+def _format_kwh(mw_impact: float) -> str:
+    # Convert MW impact to a 1-hour equivalent energy estimate in kWh.
+    energy_kwh = max(float(mw_impact), 0.0) * 1000.0
+    return f"{energy_kwh:,.1f} kWh"
+
+
+def _command_title(action: dict[str, Any]) -> str:
+    mw_impact = abs(float(action.get("mw_impact") or 0.0))
+    zone = str(action.get("zone") or "campus")
+    kind = str(action.get("action") or "")
+
+    if kind == "shift_non_critical_load":
+        return f"Shift Non-Critical HVAC Load to Off-Peak (-{mw_impact:.1f} MW)"
+    if kind == "precool_or_preheat_2h":
+        if "pre-cool" in str(action.get("title") or "").lower():
+            return f"Pre-Cool Buildings 2h Before Peak (-{mw_impact:.1f} MW)"
+        return f"Pre-Heat Buildings 2h Before Peak (-{mw_impact:.1f} MW)"
+    if kind == "bess_peak_discharge":
+        return f"Dispatch BESS During Peak Tariff Window (-{mw_impact:.1f} MW)"
+    if kind == "optimize_lighting_schedule":
+        return f"Shed Non-Essential Lighting Load (-{mw_impact:.1f} MW)"
+    if kind == "adjust_thermostats_peak":
+        return f"Raise Thermostat Setpoints +1.5°C During Peak (-{mw_impact:.1f} MW)"
+    if kind == "inspect_equipment":
+        return f"Shed Non-Critical Load at {zone} (-{mw_impact:.1f} MW)"
+    if kind == "hold_schedule":
+        return "Hold Current Schedule (0.0 MW)"
+    return f"Execute Load Optimization Command (-{mw_impact:.1f} MW)"
+
+
+def _enforce_action_schema(action: dict[str, Any]) -> dict[str, Any]:
+    title = _command_title(action)
+    mw_impact = float(action.get("mw_impact") or 0.0)
+    cost_savings_inr = _inr(float(action.get("estimated_savings_inr") or 0))
+    action["estimated_savings_inr"] = cost_savings_inr
+    action["title"] = title
+    action["action_item"] = title
+    action["estimated_energy_saved"] = _format_kwh(mw_impact)
+    action["estimated_cost_savings"] = f"₹{cost_savings_inr:,}"
+    action["priority"] = _priority_from_savings(cost_savings_inr)
+    detail = str(action.get("detail") or "")
+    action["detail"] = (
+        f"{detail} Expected reduction {abs(mw_impact):.1f} MW; estimated savings ₹{cost_savings_inr:,}."
+    ).strip()
+    return action
+
+
 def recommend(
     forecast_result: dict[str, Any] | None = None,
     anomaly_result: dict[str, Any] | None = None,
@@ -182,6 +237,7 @@ def recommend(
     actions.sort(key=lambda a: (-a["estimated_savings_inr"], a["title"]))
     for i, action in enumerate(actions, start=1):
         action["rank"] = i
+        _enforce_action_schema(action)
 
     return {
         "as_of": as_of,

@@ -76,7 +76,34 @@ When to call:
 - detect_anomaly: spikes, abnormal load, which zone to inspect
 - recommend: what to do, savings, ranked actions (after the other tools when possible)
 Write a short natural-language summary, then a ranked action list.
+For EVERY recommendation, strictly include these fields:
+1) Action Item
+2) Estimated Energy Saved
+3) Estimated Cost Savings
+4) Priority/Urgency (High/Medium/Low)
+If a field is unavailable from tools, derive it from tool outputs and state it explicitly.
 Use only numbers returned by tools. Never invent MW or ₹."""
+
+
+def _format_structured_actions(actions: list[dict[str, Any]]) -> str:
+    if not actions:
+        return ""
+    lines = ["Ranked recommendations (structured):"]
+    for action in actions:
+        cost_savings = action.get("estimated_cost_savings")
+        if not cost_savings:
+            cost_savings = f"₹{int(action.get('estimated_savings_inr') or 0):,}"
+        lines.append(
+            "\n".join(
+                [
+                    f"{action.get('rank', '-')}. Action Item: {action.get('action_item') or action.get('title')}",
+                    f"   Estimated Energy Saved: {action.get('estimated_energy_saved') or '0.0 kWh'}",
+                    f"   Estimated Cost Savings: {cost_savings}",
+                    f"   Priority/Urgency: {action.get('priority') or 'Low'}",
+                ]
+            )
+        )
+    return "\n\n".join(lines)
 
 
 def _dispatch(name: str, args: dict[str, Any], cache: dict[str, Any]) -> dict[str, Any]:
@@ -206,11 +233,11 @@ def run_local_tools(
     an = cache["anomaly"]
     rec = cache["recommend"]
     actions = rec.get("actions") or []
-    lines = [f"{a['rank']}. {a['title']} (₹{a['estimated_savings_inr']:,})" for a in actions]
+    structured = _format_structured_actions(actions)
     summary = (
         f"Next hour {fc['next_hour']['predicted_mw']:,} MW, peak {fc['peak']['predicted_mw']:,} MW "
         f"at {fc['peak']['timestamp']}. {an['count']} anomal"
-        f"{'y' if an['count'] == 1 else 'ies'} in-window.\n\n" + "\n".join(lines)
+        f"{'y' if an['count'] == 1 else 'ies'} in-window.\n\n" + structured
     )
     emit({"type": "assistant", "text": summary})
     return {"summary": summary, "events": events, "source": "local", "actions": actions}
@@ -247,7 +274,9 @@ def run_energy_agent(
     def try_with_candidates() -> dict[str, Any]:
         nonlocal last_rate_limit_seconds
         last_error: Exception | None = None
-        for candidate in groq_model_candidates():
+        candidates = groq_model_candidates()
+        for idx, candidate in enumerate(candidates):
+            is_last = idx == len(candidates) - 1
             try:
                 emit({"type": "model", "text": f"Calling {candidate}"})
                 data = _chat_with_retry(base, key, candidate, messages, TOOLS, attempts=3)
@@ -312,15 +341,20 @@ def run_energy_agent(
                 last_error = exc
                 if exc.code == 429:
                     last_rate_limit_seconds = _parse_retry_after(getattr(exc, "headers", {}) or {}) or 5
-                    if candidate != groq_model_candidates()[-1]:
+                    if not is_last:
                         continue
                     break
-                if candidate != groq_model_candidates()[-1]:
+                if exc.code == 404:
+                    emit({"type": "note", "text": f"Model {candidate} unavailable (404). Trying next route."})
+                    if not is_last:
+                        continue
+                    break
+                if not is_last:
                     continue
                 raise
             except Exception as exc:  # noqa: BLE001
                 last_error = exc
-                if candidate != groq_model_candidates()[-1]:
+                if not is_last:
                     continue
                 raise
 
@@ -332,12 +366,15 @@ def run_energy_agent(
         return try_with_candidates()
     except Exception as exc:  # noqa: BLE001
         if last_rate_limit_seconds:
-            emit({"type": "error", "text": f"LLM rate limited ({exc}). Using local tools after {last_rate_limit_seconds}s retry window."})
+            emit({"type": "note", "text": f"LLM rate limited. Using local tools after {last_rate_limit_seconds}s retry window."})
             local = run_local_tools(as_of, on_event=emit)
             local["source_note"] = f"local (rate limited — retrying in {last_rate_limit_seconds}s)"
             local["events"] = events
             return local
-        emit({"type": "error", "text": f"LLM unavailable ({exc}). Using local tools."})
+        if isinstance(exc, urllib.error.HTTPError) and exc.code == 404:
+            emit({"type": "note", "text": "Requested model route is unavailable. Continuing with local tools."})
+        else:
+            emit({"type": "note", "text": "LLM unavailable. Continuing with local tools."})
         local = run_local_tools(as_of, on_event=emit)
         local["events"] = events
         return local

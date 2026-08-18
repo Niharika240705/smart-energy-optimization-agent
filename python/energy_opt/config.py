@@ -47,10 +47,18 @@ FEATURE_COLUMNS = [
     "day_of_week",
     "is_weekend",
     "is_holiday",
+    "is_peak_hour",
+    "is_offpeak_hour",
+    "month",
+    "season_code",
+    "hour_sin",
+    "hour_cos",
     "lag_1",
     "lag_24",
     "lag_168",
     "temperature_c",
+    "humidity_pct",
+    "price_inr_per_mwh",
 ]
 
 ZONE_FILES: dict[str, tuple[str, str]] = {

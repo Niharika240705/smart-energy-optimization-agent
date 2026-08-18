@@ -65,7 +65,7 @@ export function RecommendedActions() {
               {actions.map((action) => (
                 <tr key={`${action.rank}-${action.action}`} className="bg-white even:bg-slate-50/40">
                   <td className="border-b border-slate-200 px-3 py-3 font-medium text-ink-700">{action.rank}</td>
-                  <td className="border-b border-slate-200 px-3 py-3 text-ink-900">{action.title}</td>
+                  <td className="border-b border-slate-200 px-3 py-3 text-ink-900">{action.action_item || action.title}</td>
                   <td className="border-b border-slate-200 px-3 py-3 text-ink-700">
                     {formatTrigger(action)}
                   </td>

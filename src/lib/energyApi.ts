@@ -6,6 +6,7 @@ import type {
   LiveChartPoint,
   LiveForecast,
   LiveRecommend,
+  RecommendAction,
   ToolTraceEvent
 } from '../types/energy';
 
@@ -82,14 +83,42 @@ export function fetchRecommend(body: {
   forecast_result?: LiveForecast;
   anomaly_result?: LiveAnomaly;
 } = {}) {
-  return postJson<LiveRecommend>('/api/recommend', body);
+  return postJson<LiveRecommend>('/api/recommend', body).then((data) => ({
+    ...data,
+    actions: (data.actions ?? []).map(normalizeRecommendAction)
+  }));
+}
+
+function savingsPriority(estimatedSavingsInr: number): 'High' | 'Medium' | 'Low' {
+  if (estimatedSavingsInr >= 100000) return 'High';
+  if (estimatedSavingsInr >= 30000) return 'Medium';
+  return 'Low';
+}
+
+function normalizeRecommendAction(raw: Partial<RecommendAction>): RecommendAction {
+  const mwImpact = Number(raw.mw_impact ?? 0);
+  const estimatedSavingsInr = Number(raw.estimated_savings_inr ?? 0);
+  return {
+    rank: Number(raw.rank ?? 0),
+    action: String(raw.action ?? 'operational_action'),
+    title: String(raw.title ?? raw.action_item ?? 'Operational action'),
+    detail: String(raw.detail ?? ''),
+    action_item: String(raw.action_item ?? raw.title ?? 'Operational action'),
+    estimated_energy_saved: String(raw.estimated_energy_saved ?? `${(Math.max(mwImpact, 0) * 1000).toFixed(1)} kWh`),
+    estimated_cost_savings: String(raw.estimated_cost_savings ?? `₹${Math.round(estimatedSavingsInr).toLocaleString('en-IN')}`),
+    priority: raw.priority ?? savingsPriority(estimatedSavingsInr),
+    trigger: String(raw.trigger ?? 'none'),
+    mw_impact: mwImpact,
+    estimated_savings_inr: estimatedSavingsInr,
+    zone: raw.zone
+  };
 }
 
 function asAgentResult(data: Partial<AgentApiResult> & { events?: ToolTraceEvent[] }): AgentApiResult {
   const source: AgentSource = data.source === 'llm' ? 'llm' : 'local';
   return {
     summary: (data.summary ?? '').trim(),
-    actions: data.actions ?? [],
+    actions: (data.actions ?? []).map(normalizeRecommendAction),
     toolTrace: data.toolTrace ?? data.events ?? [],
     source,
     sourceNote: data.sourceNote ?? (data.source === 'llm' ? 'Groq tool calls' : null)
@@ -119,7 +148,7 @@ async function readAgentSse(
     const event = JSON.parse(line.slice(6)) as ToolTraceEvent & AgentApiResult;
     if (event.type === 'done') {
       summary = (event.summary ?? summary).trim();
-      actions = event.actions ?? actions;
+      actions = (event.actions ?? actions).map(normalizeRecommendAction);
       source = event.source === 'llm' ? 'llm' : source;
       sourceNote = event.sourceNote ?? sourceNote ?? (event.source === 'llm' ? 'Groq tool calls' : null);
       if (!toolTrace.length && event.toolTrace?.length) {

@@ -327,29 +327,67 @@ except Exception:  # noqa: BLE001
 
 if not flag_df.empty:
     st.caption("Red markers = hours ≥ ~2.75 σ from the hour-of-day × day-type baseline.")
+
+    def _priority(zscore: float) -> str:
+        z = abs(float(zscore))
+        if z >= 4.0:
+            return "High"
+        if z >= 3.2:
+            return "Medium"
+        return "Low"
+
+    top_table = pd.DataFrame(
+        {
+            "Timestamp": pd.to_datetime(flag_df["timestamp"]).dt.strftime("%Y-%m-%d %H:%M:%S"),
+            "Predicted MW": pd.to_numeric(flag_df["typical_mw"], errors="coerce").round(2),
+            "Actual MW": pd.to_numeric(flag_df["mw"], errors="coerce").round(2),
+            "z-Score": pd.to_numeric(flag_df["zscore"], errors="coerce").round(2),
+            "Day Type": flag_df["day_type"].astype(str).str.title(),
+            "Priority": pd.to_numeric(flag_df["zscore"], errors="coerce").fillna(0.0).map(_priority),
+        }
+    )
     st.dataframe(
-        flag_df[["timestamp", "mw", "typical_mw", "zscore", "day_type", "direction"]],
+        top_table,
         hide_index=True,
         use_container_width=True,
+        column_config={
+            "Predicted MW": st.column_config.NumberColumn(format="%.2f"),
+            "Actual MW": st.column_config.NumberColumn(format="%.2f"),
+            "z-Score": st.column_config.NumberColumn(format="%.2f"),
+        },
     )
 
 out: dict = {}
 with st.expander("🔍 Raw tool calls", expanded=False):
-    trace_box = st.empty()
+    trace_container = st.container()
     if run_clicked:
-        lines: list[str] = []
+        rendered_events: list[dict] = []
 
         def on_event(event: dict) -> None:
             kind = event.get("type")
+            rendered_events.append(event)
+            trace_container.empty()
+            with trace_container:
+                for idx, ev in enumerate(rendered_events, start=1):
+                    ev_type = str(ev.get("type") or "event")
+                    if ev_type == "tool_call":
+                        st.markdown(f"**{idx}. Tool call:** `{ev.get('name')}`")
+                        st.json(ev.get("arguments") or {}, expanded=False)
+                    elif ev_type == "tool_result":
+                        st.markdown(f"**{idx}. Tool result:** `{ev.get('name')}`")
+                        st.json(ev.get("result") or {}, expanded=False)
+                    elif ev_type in {"model", "note", "error"}:
+                        payload = {"type": ev_type, "text": ev.get("text") or ""}
+                        st.code(json.dumps(payload, indent=2, default=str), language="json")
+                    else:
+                        st.code(json.dumps(ev, indent=2, default=str), language="json")
+
             if kind == "tool_call":
-                lines.append(f"→ tool `{event.get('name')}` {json.dumps(event.get('arguments') or {})}")
+                return
             elif kind == "tool_result":
-                result = event.get("result") or {}
-                preview = {k: result[k] for k in list(result)[:4]}
-                lines.append(f"← `{event.get('name')}` {json.dumps(preview, default=str)[:400]}")
+                return
             elif kind in {"model", "note", "error"}:
-                lines.append(f"*{event.get('text')}*")
-            trace_box.markdown("\n\n".join(lines))
+                return
 
         out = run_energy_agent(question, as_of=as_of, on_event=on_event)
         source_label = out.get("source_note") or out.get("source") or "done"
@@ -364,16 +402,20 @@ if run_clicked:
 
     actions = list((out.get("actions") or rec.get("actions") or []))
     if actions:
+        for action in actions:
+            if not action.get("action_item"):
+                action["action_item"] = action.get("title") or action.get("action") or "Operational command"
+
         table_df = pd.DataFrame(actions)[[
             "rank",
-            "title",
+            "action_item",
             "mw_impact",
             "estimated_savings_inr",
             "detail",
         ]].rename(
             columns={
                 "rank": "Rank",
-                "title": "Action",
+                "action_item": "Action",
                 "mw_impact": "MW impact",
                 "estimated_savings_inr": "Est. savings (₹)",
                 "detail": "Detail",

@@ -112,6 +112,10 @@ export type RecommendAction = {
   action: string;
   title: string;
   detail: string;
+  action_item: string;
+  estimated_energy_saved: string;
+  estimated_cost_savings: string;
+  priority: 'High' | 'Medium' | 'Low';
   trigger: string;
   mw_impact: number;
   estimated_savings_inr: number;

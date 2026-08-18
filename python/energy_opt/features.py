@@ -29,6 +29,7 @@ from energy_opt.config import (
     WEATHER_TZ,
     ZONE_FILES,
 )
+from energy_opt.utils import add_all_engineered_features, synthesize_weather
 
 OPEN_METEO_ARCHIVE = "https://archive-api.open-meteo.com/v1/archive"
 
@@ -71,7 +72,7 @@ def _fetch_open_meteo_chunk(start: datetime, end: datetime) -> pd.DataFrame:
         "longitude": WEATHER_LON,
         "start_date": start.strftime("%Y-%m-%d"),
         "end_date": end.strftime("%Y-%m-%d"),
-        "hourly": "temperature_2m",
+        "hourly": "temperature_2m,relative_humidity_2m",
         "timezone": WEATHER_TZ,
     }
     url = f"{OPEN_METEO_ARCHIVE}?{urllib.parse.urlencode(params)}"
@@ -79,11 +80,15 @@ def _fetch_open_meteo_chunk(start: datetime, end: datetime) -> pd.DataFrame:
         payload = json.loads(resp.read().decode("utf-8"))
     hourly = payload.get("hourly") or {}
     return pd.DataFrame(
-        {"datetime": pd.to_datetime(hourly.get("time") or []), "temperature_c": hourly.get("temperature_2m") or []}
+        {
+            "datetime": pd.to_datetime(hourly.get("time") or []),
+            "temperature_c": hourly.get("temperature_2m") or [],
+            "humidity_pct": hourly.get("relative_humidity_2m") or [],
+        }
     ).dropna(subset=["datetime"])
 
 
-def fetch_temperature(start: pd.Timestamp, end: pd.Timestamp) -> pd.DataFrame:
+def fetch_weather(start: pd.Timestamp, end: pd.Timestamp) -> pd.DataFrame:
     cache = WEATHER_CACHE_PATH
     cache.parent.mkdir(parents=True, exist_ok=True)
     if cache.exists():
@@ -104,8 +109,13 @@ def fetch_temperature(start: pd.Timestamp, end: pd.Timestamp) -> pd.DataFrame:
         time.sleep(0.15)
 
     if not chunks:
-        return pd.DataFrame(columns=["datetime", "temperature_c"])
+        return synthesize_weather(start, end)
     weather = pd.concat(chunks, ignore_index=True).sort_values("datetime").drop_duplicates("datetime", keep="last")
+    synthetic = synthesize_weather(start, end)
+    weather = synthetic.merge(weather, on="datetime", how="left", suffixes=("_synthetic", ""))
+    weather["temperature_c"] = weather["temperature_c"].fillna(weather["temperature_c_synthetic"])
+    weather["humidity_pct"] = weather["humidity_pct"].fillna(weather["humidity_pct_synthetic"])
+    weather = weather[["datetime", "temperature_c", "humidity_pct"]]
     weather.to_csv(cache, index=False, compression="gzip")
     return weather[(weather["datetime"] >= start) & (weather["datetime"] <= end)].copy()
 
@@ -114,6 +124,7 @@ def join_weather(df: pd.DataFrame, weather: pd.DataFrame) -> pd.DataFrame:
     if weather.empty:
         out = df.copy()
         out["temperature_c"] = pd.NA
+        out["humidity_pct"] = pd.NA
         return out
     left = df.copy()
     left["dt_hour"] = left["datetime"].dt.floor("h")
@@ -128,8 +139,15 @@ def build_feature_frame(csv_path=None) -> pd.DataFrame:
     df = add_calendar_features(df)
     df = add_lag_features(df)
     weather_start = max(df["datetime"].min(), pd.Timestamp("2015-01-01"))
-    weather = fetch_temperature(weather_start, df["datetime"].max())
-    return join_weather(df, weather)
+    weather = fetch_weather(weather_start, df["datetime"].max())
+    merged = join_weather(df, weather)
+    return add_all_engineered_features(
+        merged,
+        peak_start_hour=PEAK_START_HOUR,
+        peak_end_hour=PEAK_END_HOUR,
+        peak_tariff_inr_per_mwh=PEAK_TARIFF_INR_PER_MWH,
+        offpeak_tariff_inr_per_mwh=OFFPEAK_TARIFF_INR_PER_MWH,
+    )
 
 
 def load_zone_frame(zone_id: str) -> pd.DataFrame:
@@ -187,10 +205,15 @@ def build_dashboard_feed(df: pd.DataFrame, as_of: str = AS_OF) -> dict:
             feat = {
                 "hour": int(row["hour"]) if pd.notna(row.get("hour")) else int(ts.hour),
                 "day_of_week": int(row["day_of_week"]) if pd.notna(row.get("day_of_week")) else int(ts.dayofweek),
+                "is_peak_hour": bool(row.get("is_peak_hour", 0)),
+                "is_offpeak_hour": bool(row.get("is_offpeak_hour", 0)),
+                "season": str(row.get("season", "")),
                 "is_holiday": bool(row.get("is_holiday", 0)),
                 "lag_1": None if pd.isna(row.get("lag_1")) else round(float(row["lag_1"])),
                 "lag_24": None if pd.isna(row.get("lag_24")) else round(float(row["lag_24"])),
                 "lag_168": None if pd.isna(row.get("lag_168")) else round(float(row["lag_168"])),
+                "humidity_pct": None if pd.isna(row.get("humidity_pct", pd.NA)) else round(float(row["humidity_pct"]), 1),
+                "price_inr_per_mwh": None if pd.isna(row.get("price_inr_per_mwh", pd.NA)) else round(float(row["price_inr_per_mwh"]), 2),
             }
         forecast_rows.append(
             {
@@ -260,11 +283,17 @@ def build_dashboard_feed(df: pd.DataFrame, as_of: str = AS_OF) -> dict:
             "day_of_week": int(asof_row["day_of_week"]),
             "is_weekend": bool(asof_row["is_weekend"]),
             "is_holiday": bool(asof_row["is_holiday"]),
+            "is_peak_hour": bool(asof_row.get("is_peak_hour", 0)),
+            "is_offpeak_hour": bool(asof_row.get("is_offpeak_hour", 0)),
+            "season": str(asof_row.get("season", "")),
+            "season_code": int(asof_row.get("season_code", 0)),
             "day_type": str(asof_row["day_type"]),
             "lag_1": None if pd.isna(asof_row["lag_1"]) else round(float(asof_row["lag_1"])),
             "lag_24": None if pd.isna(asof_row["lag_24"]) else round(float(asof_row["lag_24"])),
             "lag_168": None if pd.isna(asof_row["lag_168"]) else round(float(asof_row["lag_168"])),
             "temperature_c": temp_now,
+            "humidity_pct": None if pd.isna(asof_row.get("humidity_pct", pd.NA)) else round(float(asof_row["humidity_pct"]), 1),
+            "price_inr_per_mwh": None if pd.isna(asof_row.get("price_inr_per_mwh", pd.NA)) else round(float(asof_row["price_inr_per_mwh"]), 2),
         }
 
     yday = float(system.loc[yesterday, "mw"]) if yesterday in system.index else None
@@ -278,8 +307,9 @@ def build_dashboard_feed(df: pd.DataFrame, as_of: str = AS_OF) -> dict:
         "notes": {
             "NI": "Series ends 2010-01-02 — excluded from the 2018 replay window.",
             "PJM_Load": "Series ends 2001-01-02 — excluded from the 2018 replay window.",
-            "weather": "Hourly temperature_2m from Open-Meteo archive at Philadelphia (PJME).",
-            "features": "hour, day_of_week, is_holiday, lag_1, lag_24, lag_168, temperature_c",
+            "weather": "Hourly temperature_2m + relative humidity from Open-Meteo; synthetic weather is generated when API data is unavailable.",
+            "pricing": "Dynamic hourly tariff engineered from peak/off-peak policy, seasonality, and intraday demand shape.",
+            "features": "hour, day_of_week, month, season, peak/off-peak flags, lag_1/24/168, temperature_c, humidity_pct, price_inr_per_mwh",
         },
         "asOf": _fmt(now),
         "systemId": SYSTEM_ZONE,
@@ -323,4 +353,8 @@ def save_features_and_feed(df: pd.DataFrame | None = None) -> pd.DataFrame:
 def load_featured(path=FEATURES_PATH) -> pd.DataFrame:
     if not path.exists():
         return save_features_and_feed()
-    return pd.read_csv(path, parse_dates=["datetime"], compression="gzip").sort_values("datetime").reset_index(drop=True)
+    frame = pd.read_csv(path, parse_dates=["datetime"], compression="gzip").sort_values("datetime").reset_index(drop=True)
+    required = {"temperature_c", "humidity_pct", "price_inr_per_mwh", "is_peak_hour", "season_code"}
+    if not required.issubset(set(frame.columns)):
+        return save_features_and_feed()
+    return frame
